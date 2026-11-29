@@ -62,7 +62,9 @@ export function paintTimer(c) {
   if (noteBtn && noteBtn.parentElement !== meta) meta.append(noteBtn);
   const t = c ? takeovers.get(c.phone) : null;
   const n = t?.minutes || minutes();
-  if (!c || c.isGroup || c.isBroadcast) { pill.hidden = true; return; }
+  // Groups, lists, and website chats copied from the old chatbot (read-only, nobody replies here): no AI status.
+  const oldChatbotCopy = c && /^web:/.test(c.phone) && !/^web:w-/.test(String(c.phone).split("@")[0]);
+  if (!c || c.isGroup || c.isBroadcast || oldChatbotCopy) { pill.hidden = true; return; }
   pill.hidden = false;
   if (t && t.at > Date.now() && !c.botEnabled) {
     const left = t.at - Date.now();
