@@ -1088,8 +1088,9 @@ function renderContacts() {
           c.isGroup && !c.isBroadcast ? h("span", { class: "tag", text: String(c.phone).startsWith("tg:") ? "Room" : "Group" }) : null,
           c.isBroadcast || isBroadcast(c.phone) ? null : presenceEl(c) || h("span", {
             class: "contact-phone",
-            text: isMessenger(c.phone) ? "Messenger user" : isInstagram(c.phone) ? "Instagram user" : isWeb(c.phone) ? "Website chat" : formatPhone(c.phone),
+            text: isMessenger(c.phone) ? "Messenger user" : isInstagram(c.phone) ? "Instagram user" : isWeb(c.phone) ? (isLiveWeb(c.phone) ? "Website chat" : "Old chatbot copy") : formatPhone(c.phone),
           }),
+          isWeb(c.phone) && !isLiveWeb(c.phone) ? h("span", { class: "copy-bang", title: OLD_CHATBOT_TIP, "aria-label": OLD_CHATBOT_TIP, text: "!" }) : null,
           c.name && profileName(c) && c.name !== profileName(c) ? h("span", { class: "contact-profile", text: profileName(c) }) : null),
         h("span", { class: "contact-bottom" },
           h("span", { class: `contact-preview${preview.failed ? " failed" : ""}` },
@@ -1265,6 +1266,8 @@ async function renameActiveContact() {
   }
 }
 
+const OLD_CHATBOT_TIP = "Copied from the dealer's old chatbot on their website. AutoPulse copies these chats here so no website visitor is missed. The old chatbot's AI answered on the website; replies can't be sent from here.";
+
 function renderThreadHeader() {
   const c = state.active;
   if (!c) return;
@@ -1306,12 +1309,18 @@ function renderThreadHeader() {
     profile.textContent = showActual ? `On ${CHANNEL_LABEL[shown]}: ${actual}` : "";
   }
   const pill = $("t-window");
-  if (isLiveWeb(c.phone)) {
+  pill.onclick = null;
+  pill.removeAttribute("title");
+  pill.classList.remove("is-copy");
+  if (isWeb(c.phone) && !isLiveWeb(c.phone)) {
+    // A chat from the dealer's old chatbot, copied here so no visitor is missed: say so, with a "!" to read more.
+    pill.replaceChildren("Copied from old chatbot", h("span", { class: "copy-bang", "aria-hidden": "true", text: "!" }));
+    pill.className = "pill is-copy";
+    pill.title = OLD_CHATBOT_TIP;
+    pill.onclick = (e) => { e.stopPropagation(); document.getElementById("chat-note-btn")?.click(); };
+  } else if (isLiveWeb(c.phone)) {
     pill.textContent = c.windowOpen ? "Live now" : "Visitor left"; // the channel chip already says Website
     pill.className = `pill ${c.windowOpen ? "open" : "closed"}`;
-  } else if (isWeb(c.phone)) {
-    pill.textContent = "Read-only";
-    pill.className = "pill";
   } else if (c.isBroadcast || isBroadcast(c.phone)) {
     pill.textContent = `${(c.members || []).length} people`;
     pill.className = "pill open";
@@ -1405,7 +1414,7 @@ function renderThreadHeader() {
       : "Live chat from the dealer's website. Your reply appears in the visitor's chat window right away. ", aiPauseText(c), " ", aiSettingsLink());
   } else if (website) {
     note.hidden = false;
-    note.textContent = "Copy of a chat from the old chatbot app. Read-only: the AI answered it on the website.";
+    note.textContent = OLD_CHATBOT_TIP;
   } else if (c.isBroadcast) {
     note.hidden = false;
     note.textContent = "This sends to everyone on the list as a private 1:1. Replies come back in their own chats, with this message already there.";
