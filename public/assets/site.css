@@ -167,3 +167,19 @@ body.site-page {
   .site-actions .site-btn-primary { padding: 8px 12px; font-size: 13.5px; }
   .site-cta-row .site-btn { flex: 1 1 auto; }
 }
+
+/* Pricing: three plans (the AutoPulse website's prices). */
+.site-plans-3 { max-width: none; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+.site-plans-3 .site-plan { gap: 16px; }
+.site-plans-3 .site-plan h3 { text-align: center; font-size: 22px; margin: 0; }
+.site-plans-3 .site-price { text-align: center; display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; gap: 2px; }
+.site-plans-3 .site-price sup { font-size: 20px; color: var(--muted); margin-top: 8px; }
+.site-plans-3 .site-price strong { font-size: 52px; line-height: 1; color: var(--accent); }
+.site-plans-3 .site-price span { flex-basis: 100%; text-align: center; font-size: 13px; margin-top: 6px; }
+.site-plans-3 .site-price-custom { font-size: 34px !important; padding: 8px 0 22px; }
+.site-plans-3 .site-ticks { margin-top: 4px; }
+/* Closing band with the AutoPulse website's banner picture. */
+.site-band-photo { background: linear-gradient(90deg, rgba(8, 15, 40, .92), rgba(8, 15, 40, .55)), url("/assets/site/banner.jpg") center / cover no-repeat; padding: 80px 0; }
+.site-plans-3 .site-btn { margin-top: 0; }
+.site-plans-3 .site-price { min-height: 96px; align-content: center; }
+.site-plans-3 .site-price-custom { padding: 0 !important; }

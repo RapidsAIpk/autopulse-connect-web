@@ -18,8 +18,8 @@ const CHANNELS = [
 
 const FEATURES: { title: string; text: string; img: string }[] = [
   {
-    title: "AI that knows every car on your lot",
-    text: "The website chat answers from your live inventory, VIN by VIN: price, miles, features. Shoppers browse the Cars tab, save cars and ask about them, 24/7.",
+    title: "VINtelligence™: AI that knows every car on your lot",
+    text: "The website chat answers from your live inventory, VIN by VIN: price, miles, features. Quick, precise vehicle insights 24/7, and shoppers browse the Cars tab, save cars and ask about them.",
     img: "/manual/img/39-widget-cars.jpg",
   },
   {
@@ -50,6 +50,8 @@ const FEATURES: { title: string; text: string; img: string }[] = [
 ];
 
 const MORE = [
+  ["SmartMatch™ recommendations", "The AI suggests cars in real time that fit each shopper's questions, budget and intent."],
+  ["Fewer steps to a sale", "Shoppers get answers and the right cars faster, so they reach your team ready to buy."],
   ["Fully branded", "Your logo, colours, greeting and pop-ups on the chat."],
   ["Your feed and your own cars", "Use your AutoPulse inventory feed, add your own cars, or both."],
   ["Car pages that sell", "Every car gets a clean page with photos, price and a chat button."],
@@ -67,6 +69,11 @@ const FAQ: [string, string][] = [
   ["Which channels are included?", "Website chat from day one. WhatsApp, SMS, Messenger and Instagram are connected by AutoPulse for your dealership."],
   ["Can I turn the AI off?", "Yes, for the whole store or one channel at a time. Your team can always reply."],
   ["How long does it take to set up?", "Minutes. Create your account, choose your colours and departments, paste the code. We help you every step of the way."],
+  ["How does AutoPulse help my dealership sell more?", "Shoppers get instant, accurate answers about your cars at any hour, the AI recommends cars that fit what they want, and every interested shopper becomes a lead your team can follow up straight away."],
+  ["Can it give details about each car in my inventory?", "Yes. Each car's price, miles, features and photos come from your inventory feed, so shoppers can decide without searching other websites."],
+  ["How are customer questions and leads handled?", "Shoppers ask about a car, request a call or book a visit right in the chat. The lead is saved with the car, your team gets an alert, and it is sent to your CRM."],
+  ["Can it be customized for my dealership?", "Yes: colours, logo, greeting, pop-ups, departments, opening hours, team and which channels the AI answers on."],
+  ["What reports do I get?", "Messages, leads, visits and replies by day and by channel, plus website visitors, the cars they view and return visits."],
 ];
 
 export default function Home() {
@@ -183,28 +190,28 @@ export default function Home() {
         <section className="site-section">
           <div className="site-wrap">
             <p className="site-eyebrow">Why AutoPulse</p>
-            <h2>More than a chatbot</h2>
+            <h2>Overcoming the limits of traditional chatbots</h2>
             <div className="site-compare">
               <div className="site-compare-col">
                 <h3>A normal chatbot</h3>
                 <ul className="site-crosses">
-                  <li>Little or no inventory search</li>
-                  <li>General answers from a script</li>
-                  <li>Website only</li>
-                  <li>Leads copied by hand</li>
-                  <li>No hand-off to your team</li>
-                  <li>No idea who is on your website</li>
+                  <li>Basic or no inventory search</li>
+                  <li>Limited, general information</li>
+                  <li>Few or no personalised recommendations</li>
+                  <li>Scripted answers that miss what the shopper means</li>
+                  <li>Website only, leads followed up by hand</li>
+                  <li>No hand-off to your team, no idea who is on your website</li>
                 </ul>
               </div>
               <div className="site-compare-col site-compare-us">
                 <h3>AutoPulse Connect</h3>
                 <ul className="site-ticks">
-                  <li>Live inventory, answers for every VIN</li>
-                  <li>Understands what the shopper wants</li>
-                  <li>Website chat, WhatsApp, SMS, Messenger, Instagram</li>
-                  <li>Leads and visits saved and sent to your CRM</li>
-                  <li>Your team steps in with one click</li>
-                  <li>Visitors, cars viewed and return visits</li>
+                  <li>Real-time AI inventory search, answers for every VIN</li>
+                  <li>VIN-level vehicle insights</li>
+                  <li>SmartMatch™ recommendations tailored to each shopper</li>
+                  <li>Understands intent: dynamic, personal conversations</li>
+                  <li>Website chat, WhatsApp, SMS, Messenger, Instagram; leads and visits sent to your CRM</li>
+                  <li>Your team steps in with one click; visitors, cars viewed and return visits</li>
                 </ul>
               </div>
             </div>
@@ -214,8 +221,8 @@ export default function Home() {
         <section id="pricing" className="site-section site-alt">
           <div className="site-wrap">
             <p className="site-eyebrow">Pricing</p>
-            <h2>Simple monthly pricing</h2>
-            <p className="site-sub">Pay monthly by card. Everything below is included.</p>
+            <h2>Commence your VINtelligence™ journey with AutoPulse</h2>
+            <p className="site-sub">AI-powered solutions for dealership growth.</p>
             <Pricing />
           </div>
         </section>
@@ -235,7 +242,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="site-band">
+        <section className="site-band site-band-photo">
           <div className="site-wrap site-band-row">
             <div>
               <h2>See AutoPulse Connect on your own inventory</h2>

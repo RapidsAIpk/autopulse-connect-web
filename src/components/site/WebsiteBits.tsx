@@ -1,7 +1,7 @@
 "use client";
 
 // The public website's live parts: the header button (Sign in / Open dashboard), old "/#…" app links forwarded to the
-// dashboard, the plans from Billing, the FAQ and the footer contacts from Settings → AutoPulse site.
+// dashboard, the plans (prices from the AutoPulse website), the FAQ and the footer contacts from Settings → AutoPulse site.
 import { useEffect, useState } from "react";
 import { useGetSiteQuery } from "@/store/connectApi";
 
@@ -60,57 +60,52 @@ export function MobileMenu() {
   );
 }
 
-type Plan = { id: number; name: string; description: string; price: string; every: string; trialDays: number };
-
+// The plans and prices from the AutoPulse website (chat.autopulse.ai), with what AutoPulse Connect includes today.
 const INCLUDED = [
-  "AI website chat that knows your live inventory",
+  "VINtelligence™ AI chat that knows your live inventory, 24/7",
+  "SmartMatch™ car recommendations for each shopper",
   "One inbox: website chat, WhatsApp, SMS, Messenger, Instagram",
   "Leads and visit bookings, sent to your CRM (ADF)",
   "Team, departments and chat routing",
   "Visitor insights, car pages and staff pages with QR codes",
+  "Fully branded: your logo, colours and greeting",
+];
+
+const PLANS: { name: string; price?: string; cta: string; href: string; main?: boolean; items: string[] }[] = [
+  { name: "AutoPulse", price: "233.00", cta: "Purchase now", href: "/signup", main: true, items: INCLUDED },
+  { name: "AutoPulse", price: "799", cta: "Talk to sales", href: "/demo", items: INCLUDED },
+  {
+    name: "Enterprise",
+    cta: "Talk to sales",
+    href: "/contact",
+    items: [
+      "Bulk accounts: several rooftops under one account",
+      "Bulk AI-powered inventory search",
+      "Works with AutoPulse CRM: your CRM team signs in as they are",
+      "Set-up and training for your teams",
+      "Customizable for your dealership group",
+      "Everything in AutoPulse",
+    ],
+  },
 ];
 
 export function Pricing() {
-  const [plans, setPlans] = useState<Plan[] | null>(null);
-  useEffect(() => {
-    fetch("/api/plans")
-      .then((r) => (r.ok ? r.json() : { plans: [] }))
-      .then((d) => setPlans(d.plans || []))
-      .catch(() => setPlans([]));
-  }, []);
   return (
-    <div className="site-plans">
-      {(plans || []).map((p) => (
-        <article key={p.id} className="site-plan site-plan-main">
+    <div className="site-plans site-plans-3">
+      {PLANS.map((p, i) => (
+        <article key={i} className={`site-plan${p.main ? " site-plan-main" : ""}`}>
           <h3>{p.name}</h3>
-          <p className="site-price">
-            <strong>{p.price}</strong> <span>{p.every}</span>
-          </p>
-          {p.trialDays ? <p className="site-trial">{p.trialDays}-day free trial</p> : null}
-          {p.description ? <p className="site-muted">{p.description}</p> : null}
-          <ul className="site-ticks">{INCLUDED.map((x) => <li key={x}>{x}</li>)}</ul>
-          <a className="site-btn site-btn-primary site-btn-block" href="/signup">Get started</a>
+          {p.price ? (
+            <p className="site-price">
+              <sup>$</sup><strong>{p.price}</strong> <span>USD per month</span>
+            </p>
+          ) : (
+            <p className="site-price"><strong className="site-price-custom">Custom pricing</strong></p>
+          )}
+          <a className={`site-btn site-btn-block${p.main ? " site-btn-primary" : ""}`} href={p.href}>{p.cta}</a>
+          <ul className="site-ticks">{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
         </article>
       ))}
-      {plans && plans.length === 0 ? (
-        <article className="site-plan site-plan-main">
-          <h3>AutoPulse Connect</h3>
-          <p className="site-price"><strong>Talk to us</strong></p>
-          <ul className="site-ticks">{INCLUDED.map((x) => <li key={x}>{x}</li>)}</ul>
-          <a className="site-btn site-btn-primary site-btn-block" href="/demo">Book a demo</a>
-        </article>
-      ) : null}
-      <article className="site-plan">
-        <h3>Groups &amp; agencies</h3>
-        <p className="site-price"><strong>Custom pricing</strong></p>
-        <ul className="site-ticks">
-          <li>Several rooftops under one account</li>
-          <li>Works with AutoPulse CRM: your CRM team signs in as they are</li>
-          <li>Set-up and training for your teams</li>
-          <li>Everything in the dealer plan</li>
-        </ul>
-        <a className="site-btn site-btn-block" href="/contact">Talk to sales</a>
-      </article>
     </div>
   );
 }
