@@ -7,6 +7,7 @@ import { addPasswordToggles } from "@/lib/passwordToggle";
 import { addPlaceholders, showBrandTextInCard } from "@/lib/formPlaceholders";
 import { addDashCardIcons } from "@/lib/dashCardIcons";
 import { addUserMenu } from "@/lib/userMenu";
+import { addInboxStatIcons } from "@/lib/inboxStatIcons";
 import appMarkup from "@/legacy/markup/app";
 import signupMarkup from "@/legacy/markup/signup";
 import forgotMarkup from "@/legacy/markup/forgot";
@@ -50,6 +51,7 @@ export function LegacyPage({ name }: { name: LegacyPageName }) {
     if (name === "contact") showBrandTextInCard(document);
     if (name === "app") {
       addDashCardIcons(document);
+      addInboxStatIcons(document);
       addUserMenu(document); // before app.js starts, so it wires the moved buttons where they now are
     }
   }, [name]);
