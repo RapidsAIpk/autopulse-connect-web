@@ -127,3 +127,76 @@
 /* Dark theme only: the gray second series is green in "Website visitors per day" (Identified, #ch-visitors) and
    "Car page views and taps" (Taps, #ch-car-pages). Legend and tooltip keys follow. Light theme is unchanged. */
 :root:not([data-theme="light"]) :is(#ch-visitors, #ch-car-pages) { --chb-2: #3fbf85; }
+
+/* Inbox page: square corners on everything (panels, list, tabs, stats, buttons, inputs, chat bubbles, composer,
+   chips, menus). Things that are meant to be circles stay round: photos, channel badges, status dots, toggle
+   switches, the voice-note play button and small round icon buttons. */
+#view-inbox,
+#view-inbox :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .switch-track, .switch-thumb, .vn-play, .voice-dot,
+  .new-dot, .conn-dot, .dot, .att-x, .restrict-chip, .help-q, .chat-note-btn, .copy-bang, .rc-avatar, .pp-ava,
+  .pp-bav, .pp-dot, .vis-av, .rail-badge) {
+  border-radius: 0;
+}
+
+/* Inbox number cards (src/lib/inboxStatIcons.ts): label on top, number under it, and a coloured icon square in the
+   top-right corner, like the dashboard number cards. The number keeps its own colour (orange for warnings, red for
+   failed sends). */
+#view-inbox .stat {
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
+  min-height: 66px; padding: 10px 48px 10px 14px;
+}
+#view-inbox .stat strong { font-size: 22px; }
+#view-inbox .stat-ico {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+  display: grid; place-items: center; color: #fff; background: var(--ico-c, var(--accent));
+}
+#view-inbox .stat-ico svg { width: 16px; height: 16px; stroke-width: 2; }
+#view-inbox .stat-ico.s-in { --ico-c: var(--c-blue); }
+#view-inbox .stat-ico.s-out { --ico-c: var(--c-green); }
+#view-inbox .stat-ico.s-unread { --ico-c: var(--c-violet); }
+#view-inbox .stat-ico.s-unreplied { --ico-c: var(--c-amber); }
+#view-inbox .stat-ico.s-promo { --ico-c: var(--c-rose); }
+#view-inbox .stat-ico.s-human { --ico-c: var(--c-orange); }
+#view-inbox .stat-ico.s-queue { --ico-c: var(--c-teal); }
+#view-inbox .stat-ico.s-failed { --ico-c: var(--danger); }
+
+/* Leads page table (#leads-body), same look as Dashboard → Latest leads: the Action cell stays a real table cell so
+   the buttons sit under the "Action" heading, coloured action buttons, bold dark column names, roomy rows and
+   white / grey zebra rows. Other tables are unchanged. */
+#view-leads .records-table:has(> #leads-body) { font-size: 14.5px; }
+#view-leads .records-table:has(> #leads-body) th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+}
+#view-leads #leads-body td { padding: 16px 18px; border-bottom: 0; color: var(--text); }
+#view-leads #leads-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-leads #leads-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-leads #leads-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-leads #leads-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+
+#view-leads #leads-body td.records-actions { display: table-cell; white-space: nowrap; text-align: left; vertical-align: middle; }
+#view-leads #leads-body .records-actions .icon-btn { width: 38px; height: 38px; padding: 0; margin-right: 6px; vertical-align: middle; }
+#view-leads #leads-body .records-actions .icon-btn:last-child { margin-right: 0; }
+#view-leads #leads-body .records-actions .icon-btn svg { width: 17px; height: 17px; }
+#view-leads #leads-body .icon-btn:is([aria-label="View lead"], [aria-label="View car"]) { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-leads #leads-body .icon-btn:is([aria-label="View lead"], [aria-label="View car"]):hover { color: #fff; background: var(--chb-1); }
+#view-leads #leads-body .icon-btn[aria-label="Open chat"] { color: var(--chb-3); background: color-mix(in srgb, var(--chb-3) 14%, transparent); }
+#view-leads #leads-body .icon-btn[aria-label="Open chat"]:hover { color: #fff; background: var(--chb-3); }
+#view-leads #leads-body .icon-btn[aria-label^="No chat"] { color: var(--muted); background: var(--panel-2); }
+#view-leads #leads-body .icon-btn.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-leads #leads-body .icon-btn.danger:hover { color: #fff; background: var(--danger); }
+
+/* Leads page: the "Action" heading (last column) centred over its buttons, and the buttons centred in the cell. */
+#view-leads #leads-head th:last-child { text-align: center; }
+#view-leads #leads-body td.records-actions { text-align: center; }
+
+/* Leads page: every column heading centred over its column, with the column's content centred under it. */
+#view-leads #leads-head th,
+#view-leads #leads-body td { text-align: center; }
+
+/* Leads page: no faint "↕" hint after sortable headings (it read as a ":"). Clicking a heading still sorts, and the
+   sorted column still shows ↑ or ↓. */
+#view-leads #leads-head th.sortable:not(.sorted-asc, .sorted-desc)::after { content: none; }
+
+/* Leads page: an empty cell (no ZIP, no VIN, …) shows a muted "—", like the Car column does when there is no car. */
+#view-leads #leads-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
