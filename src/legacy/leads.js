@@ -144,6 +144,19 @@ function detailList(rows) {
 
 const initials = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const telHref = (phone) => { const d = String(phone || "").replace(/[^\d+]/g, ""); return d ? `tel:${d}` : ""; };
+/** 16789786549 → +1 (678) 978-6549; other countries keep their digits with a +. */
+function prettyPhone(phone) {
+  const d = String(phone || "").replace(/\D/g, "");
+  if (!d) return phone || "";
+  const us = d.length === 11 && d[0] === "1" ? d.slice(1) : d.length === 10 ? d : "";
+  return us ? `+1 (${us.slice(0, 3)}) ${us.slice(3, 6)}-${us.slice(6)}` : `+${d}`;
+}
+/** "2026-11-30" → "Mon, Nov 30, 2026" (other text is shown as it is). */
+function prettyDay(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+  if (!m) return value || "";
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
 const isChatKey = (key) => Boolean(key) && !/^(group|tg|bc):/.test(String(key));
 
 function copyButton(text) {
@@ -184,7 +197,7 @@ function recordSection(title, rows, ...more) {
   const fields = (rows || []).filter(([, v]) => v !== "" && v !== null && v !== undefined).map(([label, value, opt = {}]) => {
     let val;
     if (value instanceof Node) val = value;
-    else if (opt.type === "tel" && telHref(value)) val = h("span", { class: "rc-val-row" }, h("a", { href: telHref(value), text: String(value) }), copyButton(value));
+    else if (opt.type === "tel" && telHref(value)) val = h("span", { class: "rc-val-row" }, h("a", { href: telHref(value), text: prettyPhone(value) }), copyButton(value));
     else if (opt.type === "email") val = h("span", { class: "rc-val-row" }, h("a", { href: `mailto:${value}`, text: String(value) }), copyButton(value));
     else if (opt.type === "url") val = h("a", { href: /^https?:/i.test(value) ? value : `https://${value}`, target: "_blank", rel: "noopener noreferrer", text: String(value).replace(/^https?:\/\//, "") });
     else val = h("span", { class: opt.type === "mono" ? "mono" : "", text: String(value) });
@@ -512,7 +525,7 @@ function paintAppointments(t, data) {
 
 function viewAppointment(appt) {
   const { h } = ui;
-  const when = [appt.bookingDate, time12(appt.bookingTime)].filter(Boolean).join(" at ");
+  const when = [prettyDay(appt.bookingDate), time12(appt.bookingTime)].filter(Boolean).join(" at ");
   showRecord("Booking details", [
     recordHead({
       name: appt.name, kind: "Visit booking", sub: when || "No time picked",
@@ -524,7 +537,7 @@ function viewAppointment(appt) {
     }),
     when ? h("div", { class: "rc-when" },
       h("span", { class: "rc-when-ic", "aria-hidden": "true", text: "📅" }),
-      h("div", {}, h("strong", { text: appt.bookingDate || "" }), h("span", { class: "muted", text: time12(appt.bookingTime) || "" })),
+      h("div", {}, h("strong", { text: prettyDay(appt.bookingDate) }), h("span", { class: "muted", text: time12(appt.bookingTime) || "" })),
       appt.vehicleTitle ? h("div", { class: "rc-when-car" }, h("span", { class: "muted", text: "Car" }), h("strong", { text: appt.vehicleTitle })) : null) : null,
     recordSection("Customer", [["Name", appt.name], ["Phone", appt.phone, { type: "tel" }], ["E-mail", appt.email, { type: "email" }]]),
     recordSection("Booking", [
@@ -682,7 +695,7 @@ async function viewTranscript(phone) {
       recordSection("Details", [["Zip", chat.zip], ["Country", chat.country], ["Clicks", clickSummary(chat.clicks)], ["Page", chat.pageUrl, { type: "url", wide: true }]]),
       recordSection("Conversation", [], h("div", { class: "transcript" }, ...messages.map((m) => h("div", { class: `transcript-row ${m.direction === "in" ? "in" : "out"}${m.sender === "system" ? " system" : ""}` },
         h("div", { class: "transcript-meta" }, h("strong", { text: who(m) }), h("span", { class: "muted", text: dateTime(m.createdAt) })),
-        h("div", { class: "transcript-body", text: m.type === "text" ? m.body : `[${m.type}] ${m.body || ""}` }))))),
+        h("div", { class: "transcript-body", text: m.type === "text" ? m.body : /^event:/.test(m.type || "") ? String(m.body || "").replace(/^\[event:[^\]]*\]\s*/, "") : `[${m.type}] ${m.body || ""}` }))))),
     ], { phone });
   } catch (error) {
     ui.toast(error.message, "error");
