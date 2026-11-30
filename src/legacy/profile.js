@@ -294,9 +294,26 @@ function paintStore(data) {
   const link = $("store-map-link");
   link.hidden = !data.mapUrl;
   if (data.mapUrl) link.href = data.mapUrl;
-  $("store-embed").hidden = !data.embedCode;
-  $("store-embed-none").hidden = Boolean(data.embedCode);
-  $("store-embed-code").value = data.embedCode || "";
+  // The chat code for the dealer's website is the new AutoPulse widget (same as Website chat). The old chatbot app's
+  // line (data.embedCode, shaddow.js) is shown only as the line to remove from the site.
+  const old = data.embedCode || "";
+  const title = document.querySelector("#store-embed")?.previousElementSibling;
+  if (title?.tagName === "H4") title.textContent = "Chat code for the dealer's website";
+  $("store-embed").hidden = true;
+  $("store-embed-none").hidden = true;
+  ctx.api("/api/store-widget").then((w) => {
+    $("store-embed-code").value = w.embedCode || "";
+    $("store-embed").hidden = !w.embedCode;
+    $("store-embed-none").hidden = Boolean(w.embedCode);
+    const hint = $("store-embed").querySelector(".hint");
+    if (hint) {
+      hint.replaceChildren("Paste this once on the dealer's website, before </body> (same code as Website chat → Install).",
+        ...(old ? [" Remove the old chatbot line first, or the site shows two chats: ", ctx.h("code", { class: "old-embed", text: old })] : []));
+    }
+  }).catch(() => {
+    $("store-embed-none").textContent = "This store has no website set, so it has no chat code yet.";
+    $("store-embed-none").hidden = false;
+  });
 }
 
 function wireStore() {
