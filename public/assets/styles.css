@@ -2118,3 +2118,4 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 #lead-dialog .kv dt, .vis-dialog .kv dt, .car-dialog .kv dt { font-size: 12px; }
 #lead-dialog .kv dd, .vis-dialog .kv dd, .car-dialog .kv dd { font-weight: 550; }
 .lead-other { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+#number-dealership-hint.warn { color: var(--warn); font-weight: 600; }
