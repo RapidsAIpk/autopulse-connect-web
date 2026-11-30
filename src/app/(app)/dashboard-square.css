@@ -588,3 +588,16 @@ body.app-page :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .profile-photo, .logo-p
 #view-activity #enq-body .btn.team-ico svg { width: 18px; height: 18px; }
 #view-activity #enq-body .btn.team-ico.enable { --ic: var(--c-green); }
 #view-activity #enq-body .btn.team-ico.disable { --ic: var(--c-amber); }
+
+/* Dealers page: action buttons in the same style as the other tables' actions — 38px soft-tinted tiles with a
+   coloured icon that fill with their colour on hover (⋮ slate, Delete red, Log in blue), centred under "Action". */
+#view-stores #stores-body td:last-child { text-align: center; }
+#view-stores .row-actions > summary.row-dots,
+#view-stores .row-quick-btn { width: 38px; height: 38px; --ic: var(--chb-1); color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent); }
+#view-stores .row-actions > summary.row-dots { --ic: var(--c-slate); }
+#view-stores .row-quick-btn.danger { --ic: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-stores .row-quick-btn.primary { --ic: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-stores .row-actions > summary.row-dots:hover,
+#view-stores .row-actions[open] > summary.row-dots,
+#view-stores .row-quick-btn:not([aria-disabled="true"]):hover { color: #fff; background: var(--ic); filter: none; }
+#view-stores .row-dots svg, #view-stores .row-quick-btn svg { width: 17px; height: 17px; }
