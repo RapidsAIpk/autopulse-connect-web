@@ -1,0 +1,47 @@
+/* User menu in the top bar (src/lib/userMenu.ts): name + photo open a dropdown holding Help, FAQs, Support, Theme
+   and Sign out — the same buttons that used to sit at the bottom of the side menu, restyled here as menu rows. */
+.me-menu { position: relative; z-index: 40; }
+.me-trigger {
+  display: flex; align-items: center; gap: 4px; padding: 0 6px 0 0; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.me-trigger:hover, .me-menu.open .me-trigger { background: var(--panel-2); }
+.me-caret { display: grid; place-items: center; color: var(--muted); }
+.me-caret svg { width: 16px; height: 16px; stroke-width: 2.2; transition: transform .15s; }
+.me-menu.open .me-caret svg { transform: rotate(180deg); }
+
+.me-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0; min-width: 230px; padding: 6px 0;
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+.me-dropdown[hidden] { display: none; }
+.me-sep { height: 1px; margin: 6px 0; background: var(--line); }
+
+/* The moved side-menu buttons as full-width rows with icon + label (overrides the side menu's square icon buttons). */
+.me-dropdown .rail-btn,
+.app.rail-open .me-dropdown .rail-btn {
+  width: 100%; height: auto; display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  padding: 9px 16px; border-radius: 0; box-shadow: none; background: transparent;
+  color: var(--text); font: inherit; font-size: 15px; text-align: left;
+}
+.me-dropdown .rail-btn[hidden] { display: none; }
+.me-dropdown .rail-btn:hover,
+.me-dropdown .rail-btn:focus-visible { background: var(--panel-2); color: var(--text); outline: none; }
+.me-dropdown .rail-btn.active,
+.me-dropdown .rail-btn[data-view].active { background: var(--accent-soft); box-shadow: none; }
+.me-dropdown .rail-btn.active::before { display: none; }
+.me-dropdown .rail-btn svg { flex: none; width: 19px; height: 19px; }
+.me-dropdown .rail-label,
+.app.rail-open .me-dropdown .rail-label { display: inline; font-size: 15px; font-weight: 500; order: 1; }
+.me-dropdown .rail-badge { position: static; margin-left: auto; box-shadow: none; order: 2; }
+
+/* Sign out in red, like the reference. */
+.me-dropdown #logout-btn, .me-dropdown #logout-btn svg { color: var(--danger); }
+.me-dropdown #logout-btn:hover { background: var(--danger-soft); }
+
+@media (max-width: 860px) {
+  .me-dropdown .rail-label,
+  .app.rail-open .me-dropdown .rail-label { display: inline; }
+  .app.rail-open .me-dropdown .rail-btn { width: 100%; padding: 9px 16px; justify-content: flex-start; }
+}

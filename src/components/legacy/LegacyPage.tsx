@@ -2,7 +2,11 @@
 
 // Renders an old page's exact <body> markup, then starts its ported screen code (src/legacy) once.
 // The wrapper uses `display: contents`, so the old CSS sees the same layout boxes as before.
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { addPasswordToggles } from "@/lib/passwordToggle";
+import { addPlaceholders, showBrandTextInCard } from "@/lib/formPlaceholders";
+import { addDashCardIcons } from "@/lib/dashCardIcons";
+import { addUserMenu } from "@/lib/userMenu";
 import appMarkup from "@/legacy/markup/app";
 import signupMarkup from "@/legacy/markup/signup";
 import forgotMarkup from "@/legacy/markup/forgot";
@@ -40,7 +44,17 @@ const started = new Set<string>();
 
 export function LegacyPage({ name }: { name: LegacyPageName }) {
   const def = PAGES[name];
+  // Before paint, so the page never shows without them.
+  useLayoutEffect(() => {
+    if (name === "signup" || name === "demo" || name === "contact") addPlaceholders(document);
+    if (name === "contact") showBrandTextInCard(document);
+    if (name === "app") {
+      addDashCardIcons(document);
+      addUserMenu(document); // before app.js starts, so it wires the moved buttons where they now are
+    }
+  }, [name]);
   useEffect(() => {
+    if (name === "signup" || name === "reset") addPasswordToggles(document);
     if (started.has(name)) return; // the old scripts ran once per page load (also guards React dev double-effects)
     started.add(name);
     if ("page" in def) document.body.dataset.page = def.page;

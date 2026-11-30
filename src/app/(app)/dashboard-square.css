@@ -1,0 +1,129 @@
+/* Dashboard (main page): square corners on its sections — account banner, panels, Get started steps, quick links,
+   number cards, chart cards and their empty states. Buttons, pills, avatars and the other views are unchanged. */
+#view-dashboard :is(.owner-banner, .panel, .start-step, .quick, .dash-card, .ch-empty) {
+  border-radius: 0;
+}
+
+/* Number cards: icon square on the left (the menu icon of the page the card opens, src/lib/dashCardIcons.ts),
+   the number and its lines right-aligned beside it. The cards keep their own colours. */
+#view-dashboard .dash-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "ico value"
+    "ico label"
+    ".   sub"
+    ".   go";
+  column-gap: 14px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 18px 20px;
+  text-align: right;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+#view-dashboard .dash-card:hover { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1); }
+#view-dashboard .dash-card-ico {
+  grid-area: ico;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 4px;
+  color: #fff;
+  background: var(--card-c, var(--accent));
+}
+#view-dashboard .dash-card-ico svg { width: 22px; height: 22px; }
+#view-dashboard .dash-card > strong { grid-area: value; font-size: 32px; font-weight: 700; }
+#view-dashboard .dash-card > span { grid-area: label; font-size: 14px; color: var(--text); font-weight: 500; }
+#view-dashboard .dash-card > em { grid-area: sub; margin-top: 6px; }
+#view-dashboard .dash-card > .go { grid-area: go; }
+
+/* Reference-style bar charts (src/lib/refBarChart.ts): "When customers write" and "Conversations per day".
+   Dashed grid, solid axes, square bars, legend centred under the plot in each series' colour. */
+:root {
+  --chb-grid: #cfd3d8; --chb-axis: #8a9097; --chb-tick: #5b6168;
+  --chb-1: #0271b3; --chb-2: #565f5c; --chb-3: #2e9e6a; --chb-4: #e08a1e; --chb-5: #36454f; /* Website: charcoal */
+}
+:root:not([data-theme="light"]) {
+  --chb-grid: rgba(255, 255, 255, 0.16); --chb-axis: rgba(255, 255, 255, 0.4); --chb-tick: var(--muted);
+  --chb-1: #2f8fd6; --chb-2: #9aa3a0; --chb-3: #3fbf85; --chb-4: #f0a040; --chb-5: #5c6b75; /* Website: charcoal, lifted for the dark panel */
+}
+.chb-s1 { --chb-c: var(--chb-1); } .chb-s2 { --chb-c: var(--chb-2); } .chb-s3 { --chb-c: var(--chb-3); }
+.chb-s4 { --chb-c: var(--chb-4); } .chb-s5 { --chb-c: var(--chb-5); }
+#view-dashboard .chb-card { gap: 12px; }
+#view-dashboard .chb-card .ch-head h3 { font-size: 17px; font-weight: 700; }
+.chb-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.chb-segs { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
+.chb-segs[hidden] { display: none; }
+.chb-seg { font: inherit; font-size: 12px; padding: 4px 10px; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+.chb-seg + .chb-seg { border-left: 1px solid var(--line-2); }
+.chb-seg.active { background: var(--chb-1); color: #fff; }
+.ch-svg.chb-svg .chb-grid { stroke: var(--chb-grid); stroke-width: 1; stroke-dasharray: 4 3; }
+.ch-svg.chb-svg .chb-axis-line { stroke: var(--chb-axis); stroke-width: 1; }
+.ch-svg.chb-svg .chb-tick { fill: var(--chb-tick); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ch-svg.chb-svg .chb-bar { fill: var(--chb-c, var(--chb-1)); transition: opacity .12s; }
+.ch-svg.chb-svg .chb-col.hover .chb-bar { opacity: .8; }
+.ch-svg.chb-svg .chb-spike { shape-rendering: crispEdges; transition: none; }
+.ch-svg.chb-svg .chb-wf { shape-rendering: crispEdges; }
+.ch-svg.chb-svg .chb-wf-conn { stroke: var(--chb-axis); stroke-width: 1; stroke-dasharray: 2 2; shape-rendering: crispEdges; }
+.ch-svg.chb-svg .chb-hit { cursor: default; }
+.chb-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 14px; }
+.chb-legend[hidden] { display: none; }
+.chb-legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--chb-c); }
+.chb-key { display: inline-block; width: 16px; height: 11px; background: var(--chb-c, var(--chb-1)); flex: none; }
+.ch-svg.chb-svg .chb-line { fill: none; stroke: var(--chb-c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ch-svg.chb-svg .chb-dot { fill: var(--chb-c); stroke: var(--panel); stroke-width: 2; }
+
+/* Latest leads: the Action cell stays a real table cell (the shared .records-actions rule makes it a flex box, which
+   pulls the buttons out from under the "Action" heading), and its buttons get colour: View blue, Open chat green. */
+#view-dashboard #dash-leads td.records-actions { display: table-cell; white-space: nowrap; text-align: left; vertical-align: middle; }
+#view-dashboard #dash-leads .records-actions .icon-btn { width: 38px; height: 38px; padding: 0; margin-right: 6px; border-radius: 6px; vertical-align: middle; }
+#view-dashboard #dash-leads .records-actions .icon-btn:last-child { margin-right: 0; }
+#view-dashboard #dash-leads .records-actions .icon-btn svg { width: 17px; height: 17px; }
+#view-dashboard #dash-leads .icon-btn[aria-label="View lead"] { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-dashboard #dash-leads .icon-btn[aria-label="View lead"]:hover { color: #fff; background: var(--chb-1); }
+#view-dashboard #dash-leads .icon-btn[aria-label="Open chat"] { color: var(--chb-3); background: color-mix(in srgb, var(--chb-3) 14%, transparent); }
+#view-dashboard #dash-leads .icon-btn[aria-label="Open chat"]:hover { color: #fff; background: var(--chb-3); }
+#view-dashboard #dash-leads .icon-btn[aria-label^="No chat"] { color: var(--muted); background: var(--panel-2); }
+
+/* Latest leads table, reference style: bold dark column names (no capitals, no grey), roomy rows, light zebra stripes,
+   no row lines. Only this table (the one holding #dash-leads); other tables keep the shared .table look. */
+#view-dashboard .records-table:has(> #dash-leads) { font-size: 14.5px; }
+#view-dashboard .records-table:has(> #dash-leads) th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+}
+#view-dashboard #dash-leads td { padding: 18px 18px; border-bottom: 0; color: var(--text); }
+#view-dashboard #dash-leads tr:nth-child(odd) td { background: #eef2f8; }
+:root:not([data-theme="light"]) #view-dashboard #dash-leads tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-dashboard #dash-leads tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-dashboard #dash-leads .car-cell img { border-radius: 6px; }
+
+/* "View more" link at the bottom right of Latest leads (replaces the "All leads" button; opens Leads the same way). */
+#view-dashboard .dash-more-row { display: flex; justify-content: flex-end; padding: 12px 4px 0; }
+#view-dashboard .dash-more { color: var(--chb-1); font-size: 14px; font-weight: 600; text-decoration: none; }
+#view-dashboard .dash-more::after { content: " \2192"; }
+#view-dashboard .dash-more:hover { text-decoration: underline; }
+
+/* Horizontal bar lists (charts.js barList: Chats by department, Where leads / bookings come from, From visit to
+   booking, What visitors look at, Most viewed car pages): solid square bars instead of thin rounded lines. */
+#view-dashboard .ch-bars { gap: 10px; }
+#view-dashboard .ch-track { height: 22px; border-radius: 0; background: color-mix(in srgb, var(--chb-grid) 35%, transparent); }
+#view-dashboard .ch-fill { border-radius: 0; }
+#view-dashboard .ch-val { font-weight: 600; }
+
+/* Spline charts (refBarChart spline: "When customers write"): smooth line, soft area under it, a point per value. */
+.ch-svg.chb-svg path.chb-line { stroke-width: 2.5; }
+.ch-svg.chb-svg .chb-area { fill: var(--chb-c); fill-opacity: 0.12; stroke: none; }
+.ch-svg.chb-svg .chb-pt { fill: var(--panel); stroke: var(--chb-c); stroke-width: 2; }
+
+/* "Conversations per day" (#ch-chats), dark theme only: Website was charcoal, which almost disappears on the dark
+   panel, so it is green here; Messenger (green elsewhere) moves to violet so the two channels stay apart.
+   Legend keys and tooltip keys sit inside the card, so they follow. Light theme is unchanged. */
+:root:not([data-theme="light"]) #ch-chats {
+  --chb-5: #3fbf85; /* Website */
+  --chb-3: #a78bfa; /* Messenger */
+}
+
+/* Dark theme only: the gray second series is green in "Website visitors per day" (Identified, #ch-visitors) and
+   "Car page views and taps" (Taps, #ch-car-pages). Legend and tooltip keys follow. Light theme is unchanged. */
+:root:not([data-theme="light"]) :is(#ch-visitors, #ch-car-pages) { --chb-2: #3fbf85; }

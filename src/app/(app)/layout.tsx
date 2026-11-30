@@ -1,5 +1,8 @@
 import type { Viewport } from "next";
 import "../globals.css";
+import "./dashboard-square.css";
+import "./user-menu.css";
+import "./sidebar.css";
 import { PageShell } from "@/components/site/PageShell";
 
 export const viewport: Viewport = {

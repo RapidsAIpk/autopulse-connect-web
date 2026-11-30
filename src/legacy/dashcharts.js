@@ -2,7 +2,9 @@
 // Dashboard → Trends: every chart we can draw from the store's own data, for the store (or stores) chosen at the
 // top of the dashboard, over 7, 30 or 90 days. AutoPulse admins on "All stores" also get charts per store.
 // Data: GET /api/dashboard/charts (app/repo/dashboard-charts.mjs). Drawing: charts.js.
-import { barList, heatmap, statTile, timeChart } from "./charts.js";
+import { barList, statTile, timeChart } from "./charts.js";
+import { customerHoursChart } from "@/lib/customerHoursChart";
+import { carPagesChart, conversationsChart, messagesChart, visitorsChart } from "@/lib/dayBarChart";
 
 let ctx = null;
 let days = 30;
@@ -60,12 +62,12 @@ async function load() {
 
   group("Conversations", "Every channel");
   const used = Object.keys(d.channels).filter((k) => d.chatsByDay.some((x) => x[k]));
-  timeChart(card("chats", 6), {
+  conversationsChart(card("chats", 6), {
     title: "Conversations per day", note: "People who wrote to the store each day, by channel",
-    data: d.chatsByDay, stack: true,
+    data: d.chatsByDay,
     series: (used.length ? used : ["whatsapp"]).map((k) => ({ key: k, label: d.channels[k], slot: CHANNEL_SLOTS[k] })),
   });
-  timeChart(card("messages", 4), {
+  messagesChart(card("messages", 4), {
     title: "Messages per day", note: "From customers, and replies from the AI and your team",
     data: d.messagesByDay,
     series: [{ key: "customer", label: "Customers", slot: 1 }, { key: "ai", label: "AI replies", slot: 2 }, { key: "team", label: "Team replies", slot: 3 }],
@@ -76,7 +78,7 @@ async function load() {
     note: `Middle wait: ${minutes(fr.medianSeconds)}${fr.unanswered ? ` · ${fr.unanswered} not answered yet` : ""}`,
     items: fr.buckets.map((b) => ({ label: b.label, n: b.n })), valueLabel: "Chats", ordinal: true,
   });
-  heatmap(card("hours", 4), { title: "When customers write", note: "Customer messages by day of the week and hour (your time)", matrix: d.hours });
+  customerHoursChart(card("hours", 4), { title: "When customers write", note: "Customer messages by day of the week and hour (your time)", matrix: d.hours });
   barList(card("departments", 2), { title: "Chats by department", note: "What customers chose when they started", items: d.departments, valueLabel: "Chats", slot: 1 });
 
   group("Leads and bookings");
@@ -98,14 +100,14 @@ async function load() {
 
   group("Website and car pages");
   if (d.tracking) {
-    timeChart(card("visitors", 4), {
+    visitorsChart(card("visitors", 4), {
       title: "Website visitors per day", note: "Everyone, and those who told us who they are",
       data: d.visitorsByDay, series: [{ key: "visitors", label: "Visitors", slot: 1 }, { key: "identified", label: "Identified", slot: 2 }],
     });
     barList(card("visitor-pages", 2), { title: "What visitors look at", items: d.visitorPages, valueLabel: "Pages", slot: 1, onPick: () => ctx.showView("visitors") });
   }
 
-  timeChart(card("car-pages", d.tracking ? 6 : 4), {
+  carPagesChart(card("car-pages", d.tracking ? 6 : 4), {
     title: "Car page views and taps", note: "Our public car pages: views, and call / text / WhatsApp taps",
     data: d.carPagesByDay, series: [{ key: "views", label: "Views", slot: 1 }, { key: "taps", label: "Taps", slot: 2 }],
   });

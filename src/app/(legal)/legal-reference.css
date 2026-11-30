@@ -1,0 +1,40 @@
+/* Terms and Privacy: the same dark navy gradient page as sign-in / sign-up (src/app/(auth)/auth-reference.css),
+   with text colours that read on it. Visual only: markup and text are unchanged. */
+
+html:has(body.legal-page) {
+  height: auto;
+  min-height: 100%;
+}
+
+body.legal-page {
+  --ap-ink: #ffffff;
+  --ap-soft: #b9c0dc;
+  --ap-link: #7fb2ff;
+  --ap-line: rgba(120, 140, 210, 0.28);
+  --text: var(--ap-ink);
+  --text-2: var(--ap-soft);
+  --muted: var(--ap-soft);
+  --accent: var(--ap-link);
+  --line: var(--ap-line);
+
+  color: var(--ap-soft);
+  background-color: #01031a;
+  background-image:
+    radial-gradient(60vw 45vh at 100% 100%, rgba(150, 30, 20, 0.28), transparent 70%),
+    linear-gradient(180deg, #020419 0%, #03062a 55%, #050a38 100%);
+
+  & .legal-head {
+    border-bottom: 1px solid var(--ap-line);
+    background: rgba(3, 6, 32, 0.82);
+  }
+  & .legal-brand { color: var(--ap-ink); }
+  & .legal-head nav a { color: var(--ap-soft); }
+  & .legal-head nav a:hover { color: var(--ap-ink); }
+
+  & .legal :is(h1, h2, h3, h4, h5, strong) { color: var(--ap-ink); }
+  & .legal :is(p, li) { color: var(--ap-soft); }
+  & .legal a { color: var(--ap-link); }
+
+  & .auth-footer a { color: var(--ap-soft); }
+  & .auth-footer a:hover { color: var(--ap-ink); }
+}
