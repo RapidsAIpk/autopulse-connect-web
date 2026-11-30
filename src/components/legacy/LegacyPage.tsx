@@ -9,6 +9,8 @@ import { addDashCardIcons } from "@/lib/dashCardIcons";
 import { addUserMenu } from "@/lib/userMenu";
 import { addInboxStatIcons } from "@/lib/inboxStatIcons";
 import { addVisitorCardIcons } from "@/lib/visitorCardIcons";
+import { addStoreRowActions } from "@/lib/storeRowActions";
+import { addTeamRowActions } from "@/lib/teamRowActions";
 import appMarkup from "@/legacy/markup/app";
 import signupMarkup from "@/legacy/markup/signup";
 import forgotMarkup from "@/legacy/markup/forgot";
@@ -54,6 +56,8 @@ export function LegacyPage({ name }: { name: LegacyPageName }) {
       addDashCardIcons(document);
       addInboxStatIcons(document);
       addVisitorCardIcons(document);
+      addStoreRowActions(document);
+      addTeamRowActions(document);
       addUserMenu(document); // before app.js starts, so it wires the moved buttons where they now are
     }
   }, [name]);

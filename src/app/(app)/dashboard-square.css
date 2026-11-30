@@ -408,3 +408,196 @@
     grid-template-areas: "guide" "cars" "kinds" "off" "cards" "table";
   }
 }
+
+/* Store page: "What the AI knows" (#ai-profile-panel) and "This WhatsApp number" (#number-binding) side by side in one
+   row, same height. Store details stays full width on top; My stores and This dealership follow below. A panel that
+   is hidden for this account simply leaves its partner on its own. Narrow screens: one column as before. */
+@media (min-width: 900px) {
+  #view-store .page-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-store .page-grid > #store-panel { order: 0; }
+  #view-store .page-grid > #ai-profile-panel { order: 1; align-self: stretch; }
+  #view-store .page-grid > #number-binding { order: 2; grid-column: auto; align-self: stretch; }
+  #view-store .page-grid > .panel:not(#store-panel, #ai-profile-panel, #number-binding) { order: 3; }
+}
+
+/* Dealers page table (#stores-body): the same look as the other tables — bold dark column names, white / grey zebra
+   rows, roomy cells, centred columns (Dealership name, Website and E-mail stay left-aligned). The Action column keeps
+   its sticky right edge; its cell takes the row colour so the stripes run through it. */
+#view-stores #stores-table { font-size: 14.5px; }
+#view-stores #stores-table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-stores #stores-body td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-stores #stores-body td.muted { color: var(--muted); }
+#view-stores #stores-table th:nth-child(-n+2), #view-stores #stores-body td:nth-child(-n+2),
+#view-stores #stores-table th:nth-child(5), #view-stores #stores-body td:nth-child(5) { text-align: left; }
+#view-stores #stores-body td.records-empty { text-align: center; }
+#view-stores #stores-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-stores #stores-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-stores #stores-body tr:nth-child(odd) td { background: color-mix(in srgb, #fff 4%, var(--panel)); }
+#view-stores #stores-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+
+/* Action column (src/lib/storeRowActions.ts): grey ⋮ (the full actions menu), red Delete, blue Log in as dealer. */
+#view-stores .row-quick { display: inline-flex; align-items: center; gap: 6px; }
+#view-stores .row-actions > summary.row-dots,
+#view-stores .row-quick-btn {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 4px; display: inline-grid; place-items: center;
+  cursor: pointer; color: #fff; font: inherit;
+}
+#view-stores .row-actions > summary.row-dots { background: #5b6168; }
+#view-stores .row-actions > summary.row-dots::after { content: none; }
+#view-stores .row-actions > summary.row-dots:hover, #view-stores .row-actions[open] > summary.row-dots { background: #454b52; }
+#view-stores .row-quick-btn.danger { background: var(--danger); }
+#view-stores .row-quick-btn.primary { background: #0271b3; }
+#view-stores .row-quick-btn:not([aria-disabled="true"]):hover { filter: brightness(0.9); }
+#view-stores .row-quick-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+#view-stores .row-dots svg, #view-stores .row-quick-btn svg { width: 18px; height: 18px; }
+#view-stores .row-dots svg circle { fill: currentColor; stroke: none; }
+
+/* Inbox users (Team) page: "Add member" full width on top, its fields side by side in one row with "Create account"
+   at the end; "Team members" table full width below it, in the same table style as the other pages. Same form
+   fields, same table, same buttons. */
+#view-team .grid-2 { grid-template-columns: minmax(0, 1fr); }
+#view-team .grid-2 > .panel:has(#user-form) { order: -1; }
+#view-team #user-form {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 12px 14px;
+}
+#view-team #user-form > .form-error { grid-column: 1 / -1; order: 1; margin: 0; }
+#view-team #user-form > .btn { justify-self: stretch; min-width: 150px; height: 40px; }
+@media (max-width: 1100px) {
+  #view-team #user-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-team #user-form > .btn { justify-self: start; }
+}
+@media (max-width: 600px) {
+  #view-team #user-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Team members table (#users-body). */
+#view-team .table:has(> #users-body) { font-size: 14.5px; }
+#view-team .table:has(> #users-body) th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-team .table:has(> #users-body) th:first-child { text-align: left; }
+#view-team .table:has(> #users-body) th:last-child:empty::before { content: "Action"; }
+#view-team #users-body td { padding: 14px 18px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-team #users-body td:first-child { text-align: left; }
+#view-team #users-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-team #users-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-team #users-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-team #users-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-team #users-body .actions { justify-content: center; flex-wrap: nowrap; }
+#view-team #users-body .actions .btn { border: 0; font-weight: 600; white-space: nowrap; }
+#view-team #users-body .actions .btn:not(.btn-danger) { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-team #users-body .actions .btn:not(.btn-danger):hover { color: #fff; background: var(--chb-1); }
+#view-team #users-body .actions .btn.btn-danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-team #users-body .actions .btn.btn-danger:hover { color: #fff; background: var(--danger); }
+
+/* Team members table: icon action buttons (src/lib/teamRowActions.ts) — Reset password blue, Disable amber,
+   Enable green, Delete red; hovering shows what each one does. */
+#view-team #users-body .actions { gap: 6px; }
+#view-team #users-body .actions .btn.team-ico {
+  width: 36px; height: 36px; min-height: 0; padding: 0; display: inline-grid; place-items: center; --ic: var(--chb-1);
+  color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent);
+}
+#view-team #users-body .actions .btn.team-ico:hover { color: #fff; background: var(--ic); }
+#view-team #users-body .actions .btn.team-ico svg { width: 18px; height: 18px; }
+#view-team #users-body .actions .btn.team-ico.reset { --ic: var(--chb-1); }
+#view-team #users-body .actions .btn.team-ico.disable { --ic: var(--c-amber); }
+#view-team #users-body .actions .btn.team-ico.enable { --ic: var(--c-green); }
+#view-team #users-body .actions .btn.team-ico.delete { --ic: var(--danger); }
+
+/* Inbox users (Team) page: square corners on the panels, form fields, buttons and table. Photos and status dots stay round. */
+#view-team,
+#view-team :not(.dp, .dp-slot, .dp-wrap, img) { border-radius: 0; }
+
+/* Dealers page: square corners on everything (panels, filters, inputs, buttons, tags, table, action buttons). Photos,
+   status dots and toggle switches stay round. The ⋮ actions menu opens outside the page, so it gets the same here. */
+#view-stores,
+#view-stores :not(.dp, .dp-slot, .dp-wrap, img, .switch-track, .switch-thumb) { border-radius: 0; }
+.row-actions-menu, .row-actions-menu .row-actions-item { border-radius: 0; }
+
+/* Whole admin app (every page, plus its dialogs, menus, pop-overs and toasts): no rounded corners anywhere.
+   !important so it also wins over the older, more specific rounded rules. Kept round on purpose, because they are
+   circles by design: profile photos / avatars, status and presence dots, toggle switches, and the small round
+   icon-only buttons (send, voice, play, the "?" help buttons, remove-file ×). Dots drawn with ::before stay as they are. */
+body.app-page :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .profile-photo, .logo-preview.round, .rc-avatar, .pp-ava,
+  .pp-bav, .vis-av, .switch-track, .switch-thumb, .conn-dot, .voice-dot, .new-dot, .dot, .pp-dot,
+  .composer-tool, .composer-fab, .vn-play, .help-q, .help-pop-badge, .att-x, .copy-bang, .chat-note-btn,
+  .restrict-chip, .hold-ic, .fbpage-icon) {
+  border-radius: 0 !important;
+}
+
+/* Settings page, simple reference style: every panel is a plain bordered box whose title is a light grey header bar
+   across the top; grey field labels above tall white inputs with a thin border; roomy spacing; plain blue buttons.
+   Same tabs, panels, fields, text and buttons. */
+#view-settings .settings-grid { column-gap: 30px; }
+#view-settings .settings-grid > .panel.pad {
+  padding: 0 20px 20px; margin-bottom: 30px; border: 1px solid var(--line-2); box-shadow: none; background: var(--panel);
+}
+/* Title bar: the panel's first heading (or its heading row) stretched to the panel edges. */
+#view-settings .settings-grid > .panel.pad > h3:first-child,
+#view-settings .settings-grid > .panel.pad > .panel-head-row:first-child {
+  margin: 0 -20px 18px; padding: 11px 20px; font-size: 16px; font-weight: 500; color: var(--text);
+  background: color-mix(in srgb, var(--text) 3.5%, var(--panel)); border-bottom: 1px solid var(--line-2);
+}
+#view-settings .settings-grid > .panel.pad > .panel-head-row:first-child h3 { margin: 0; font-size: 16px; font-weight: 500; }
+#view-settings .settings-grid > .panel.pad > h3:first-child + p.muted { font-size: 14px; margin-bottom: 16px; }
+
+/* Fields. */
+#view-settings .stack { gap: 16px; }
+#view-settings .address-grid { gap: 16px 20px; }
+#view-settings .field { gap: 8px; }
+#view-settings .field > span { font-size: 15px; font-weight: 400; color: var(--muted); }
+#view-settings input:not([type=checkbox], [type=radio], [type=color], [type=range]),
+#view-settings textarea,
+#view-settings select {
+  min-height: 44px; padding: 10px 15px; font-size: 15.5px; background-color: var(--panel); border: 1px solid var(--line-2);
+}
+#view-settings textarea { min-height: 72px; }
+
+/* Buttons: plain and a little larger. */
+#view-settings .settings-grid .btn { height: auto; min-height: 40px; padding: 8px 16px; font-size: 15px; }
+#view-settings .settings-grid .btn-primary { min-height: 42px; padding: 8px 18px; }
+
+/* Activity → Website enquiries table (#enq-body): the same look as the other tables — bold dark column names, white /
+   grey zebra rows, roomy cells; Received, Type, Name and Action centred; Contact, Dealership and Message left-aligned
+   (e-mails, names, long text). The blank last heading shows "Action"; Mark done (green) and Reopen (amber) are icon
+   buttons with a hover tooltip (src/lib/teamRowActions.ts). Done rows keep their own faded look. */
+#view-activity .enquiries-table { font-size: 14.5px; }
+#view-activity .enquiries-table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-activity .enquiries-table th:last-child:empty::before { content: "Action"; }
+#view-activity #enq-body td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-activity #enq-body td .muted, #view-activity #enq-body td.muted { color: var(--muted); }
+#view-activity .enquiries-table th:nth-child(4), #view-activity .enquiries-table th:nth-child(5), #view-activity .enquiries-table th:nth-child(6),
+#view-activity #enq-body td:nth-child(4), #view-activity #enq-body td:nth-child(5), #view-activity #enq-body td:nth-child(6) { text-align: left; }
+#view-activity #enq-body td.records-empty { text-align: center; }
+#view-activity #enq-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-activity #enq-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-activity #enq-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-activity #enq-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-activity #enq-body .btn.team-ico {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; display: inline-grid; place-items: center; --ic: var(--chb-1);
+  color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent);
+}
+#view-activity #enq-body .btn.team-ico:hover { color: #fff; background: var(--ic); }
+#view-activity #enq-body .btn.team-ico svg { width: 18px; height: 18px; }
+#view-activity #enq-body .btn.team-ico.enable { --ic: var(--c-green); }
+#view-activity #enq-body .btn.team-ico.disable { --ic: var(--c-amber); }
+
+/* Dealers page: action buttons in the same style as the other tables' actions — 38px soft-tinted tiles with a
+   coloured icon that fill with their colour on hover (⋮ slate, Delete red, Log in blue), centred under "Action". */
+#view-stores #stores-body td:last-child { text-align: center; }
+#view-stores .row-actions > summary.row-dots,
+#view-stores .row-quick-btn { width: 38px; height: 38px; --ic: var(--chb-1); color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent); }
+#view-stores .row-actions > summary.row-dots { --ic: var(--c-slate); }
+#view-stores .row-quick-btn.danger { --ic: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-stores .row-quick-btn.primary { --ic: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-stores .row-actions > summary.row-dots:hover,
+#view-stores .row-actions[open] > summary.row-dots,
+#view-stores .row-quick-btn:not([aria-disabled="true"]):hover { color: #fff; background: var(--ic); filter: none; }
+#view-stores .row-dots svg, #view-stores .row-quick-btn svg { width: 17px; height: 17px; }
