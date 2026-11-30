@@ -9,7 +9,7 @@ export function PageShell({
   bodyClass,
   help = true,
   theme = true,
-  stylesheet = "/assets/styles.css?v=127",
+  stylesheet = "/assets/styles.css?v=128",
   robots,
   children,
 }: {
