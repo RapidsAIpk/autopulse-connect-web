@@ -2,7 +2,7 @@
 //  • Settings → Billing (the dealer's owner, or an admin viewing a store): plan, paid-until, pay by card through
 //    Stripe, "Manage card & invoices" (Stripe's own page), payments, cancel request.
 //  • Settings → AutoPulse site → Billing (AutoPulse admins): connect Stripe with its keys, payment notices (webhook),
-//    plans, cancel requests, stores with billing, copy from the old chatbot app, run the billing check.
+//    plans, cancel requests, stores with billing, run the billing check.
 //  • Stores → Actions → Billing & payments (AutoPulse admins): one store's billing — manual subscription, card
 //    subscription (cancel / undo / change plan), record a payment, its payments and history.
 //  • The "Not subscribed" screen: the owner can see the plans and pay there.
@@ -395,7 +395,7 @@ function plansSection(plans, stripe) {
             try { await api(`/api/admin/billing/plans/${p.id}`, p.active ? { method: "DELETE" } : { method: "PATCH", body: { active: true } }); toast(p.active ? "Plan hidden from dealers" : "Plan shown to dealers", "success"); loadBillingAdmin(); } catch (error) { toast(error.message, "error"); }
           } }))))))), editSlot);
   } else {
-    box.append(h("p", { class: "muted", text: stripe.connected ? "No plans yet. Add one below, or copy the old chatbot app's plan (5. Tools)." : "Connect Stripe first, then add plans." }));
+    box.append(h("p", { class: "muted", text: stripe.connected ? "No plans yet. Add one below." : "Connect Stripe first, then add plans." }));
   }
   if (stripe.connected) box.append(h("details", { class: "billing-add" }, h("summary", { class: "btn btn-sm", text: "Add a plan" }), planForm(null, () => loadBillingAdmin())));
   return box;
@@ -453,34 +453,15 @@ function storesSection(stores) {
   return box;
 }
 
-function toolsSection(data) {
-  const { h, api, toast, confirmDialog } = ctx;
+function toolsSection() {
+  const { h, api, toast } = ctx;
   const box = h("div", { class: "stack billing-block" }, h("h4", { class: "ai-channel-title", text: "5. Tools" }));
-  const out = h("div", { class: "stack" });
-  const report = (r) => {
-    const list = (title, rows, line) => (rows.length ? [h("strong", { text: title }), h("ul", {}, ...rows.map((x) => h("li", { text: line(x) })))] : []);
-    out.replaceChildren(
-      h("p", { class: "callout", text: r.dryRun ? "Preview only: nothing was copied yet." : "Copied." }),
-      ...list("Plans", r.plans, (p) => `${p.name}: ${p.price} ${p.every} (${p.stripe})`),
-      ...list("Stores", r.stores, (s) => `${s.store} (${s.website || s.storeId}): ${s.price}, paid until ${s.paidUntil}${s.trialUntil ? `, trial until ${s.trialUntil}` : ""} · Connect ${s.connectNow} · ${s.note}`),
-      ...list("Skipped", r.skipped, (s) => `${s.what}: ${s.why}`),
-      r.note ? h("p", { class: "hint", text: r.note }) : null,
-      r.dryRun && (r.plans.length || r.stores.length) ? h("button", { type: "button", class: "btn btn-primary", text: "Copy now", onclick: async () => {
-        if (!(await confirmDialog({ title: "Copy from the old chatbot app?", text: `${r.plans.length} plan(s) and ${r.stores.length} store(s). The stores become manual subscriptions with the same price and end date, and Connect turns on for them.`, okLabel: "Copy" }))) return;
-        try { report(await api("/api/admin/billing/import", { method: "POST", body: { dryRun: false } })); loadBillingAdmin(); } catch (error) { toast(error.message, "error"); }
-      } }) : null);
-  };
-  const preview = h("button", { type: "button", class: "btn", text: "Copy from the old chatbot app…", disabled: !data.laravel, "data-tip": data.laravel ? "Shows what would be copied first" : "The old chatbot app's database is not connected here" });
-  preview.addEventListener("click", async () => {
-    busy(preview, true);
-    try { report(await api("/api/admin/billing/import", { method: "POST", body: { dryRun: true } })); } catch (error) { toast(error.message, "error"); } finally { busy(preview, false); }
-  });
   const check = h("button", { type: "button", class: "btn", text: "Run the billing check now" });
   check.addEventListener("click", async () => {
     busy(check, true);
     try { const r = await api("/api/admin/billing/check", { method: "POST", body: {} }); toast(`Checked ${r.checked} store(s): ${r.changed} switched, ${r.refreshed} re-read from Stripe`, "success"); loadBillingAdmin(); } catch (error) { toast(error.message, "error"); } finally { busy(check, false); }
   });
-  box.append(h("div", { class: "btn-row" }, preview, check), h("p", { class: "hint", text: "The check runs by itself every 15 minutes: end dates and trials that passed switch stores off; card renewals are read from Stripe." }), out);
+  box.append(h("div", { class: "btn-row" }, check), h("p", { class: "hint", text: "The check runs by itself every 15 minutes: end dates and trials that passed switch stores off; card renewals are read from Stripe." }));
   return box;
 }
 
