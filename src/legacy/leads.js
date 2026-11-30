@@ -137,16 +137,80 @@ function detailList(rows) {
     .flatMap(([k, v]) => [h("dt", { text: k }), h("dd", {}, v instanceof Node ? v : String(v))]));
 }
 
+// ---------- record popups: one clean layout for leads, bookings, tracking and chat history ----------
+// [avatar] Name / kind · when      [status chips]
+// [Open chat] [Call] [E-mail] [Customer page] …
+// Sections of labelled fields (phone and e-mail click to call / write, with a copy button).
+
+const initials = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+const telHref = (phone) => { const d = String(phone || "").replace(/[^\d+]/g, ""); return d ? `tel:${d}` : ""; };
+const isChatKey = (key) => Boolean(key) && !/^(group|tg|bc):/.test(String(key));
+
+function copyButton(text) {
+  const { h } = ui;
+  return h("button", { type: "button", class: "rc-copy", title: "Copy", "aria-label": `Copy ${text}`, onclick: (e) => {
+    e.preventDefault();
+    navigator.clipboard?.writeText(String(text)).then(() => ui.toast("Copied", "success")).catch(() => {});
+  } }, "⧉");
+}
+
+/** The popup's top: initials, name, what it is, and status chips. chips: [text, tone] with tone ok | warn | danger | info. */
+function recordHead({ name, kind, sub, chips = [] }) {
+  const { h } = ui;
+  return h("div", { class: "rc-head" },
+    h("span", { class: "rc-avatar", "aria-hidden": "true", text: initials(name) }),
+    h("div", { class: "rc-id" },
+      h("div", { class: "rc-name", text: name || "Customer" }),
+      h("div", { class: "rc-sub" }, kind ? h("span", { class: "rc-kind", text: kind }) : null, sub ? h("span", { text: sub }) : null)),
+    chips.length ? h("div", { class: "rc-chips" }, ...chips.filter(Boolean).map(([text, tone]) => h("span", { class: `rc-chip ${tone || ""}`, text }))) : null);
+}
+
+/** One-click actions for the person: open the chat, call, e-mail, their customer page, plus any extras. */
+function quickActions({ chatKey, phone, email, extra = [] }) {
+  const { h, $ } = ui;
+  const items = [
+    isChatKey(chatKey) ? h("button", { type: "button", class: "btn btn-primary rc-act", onclick: () => { $("record-dialog").close(); openChat(chatKey); } }, "💬 Open chat") : null,
+    telHref(phone) ? h("a", { class: "btn rc-act", href: telHref(phone) }, "📞 Call") : null,
+    email ? h("a", { class: "btn rc-act", href: `mailto:${email}` }, "✉️ E-mail") : null,
+    isChatKey(chatKey) ? h("a", { class: "btn rc-act", href: `/customer/${encodeURIComponent(chatKey)}`, target: "_blank", rel: "noopener" }, "👤 Customer page") : null,
+    ...extra,
+  ].filter(Boolean);
+  return items.length ? h("div", { class: "rc-actions" }, ...items) : null;
+}
+
+/** A titled card of fields. rows: [label, value, { type: tel | email | url | mono, wide }]; empty values are left out. */
+function recordSection(title, rows, ...more) {
+  const { h } = ui;
+  const fields = (rows || []).filter(([, v]) => v !== "" && v !== null && v !== undefined).map(([label, value, opt = {}]) => {
+    let val;
+    if (value instanceof Node) val = value;
+    else if (opt.type === "tel" && telHref(value)) val = h("span", { class: "rc-val-row" }, h("a", { href: telHref(value), text: String(value) }), copyButton(value));
+    else if (opt.type === "email") val = h("span", { class: "rc-val-row" }, h("a", { href: `mailto:${value}`, text: String(value) }), copyButton(value));
+    else if (opt.type === "url") val = h("a", { href: /^https?:/i.test(value) ? value : `https://${value}`, target: "_blank", rel: "noopener noreferrer", text: String(value).replace(/^https?:\/\//, "") });
+    else val = h("span", { class: opt.type === "mono" ? "mono" : "", text: String(value) });
+    return h("div", { class: `rc-field${opt.wide ? " wide" : ""}` }, h("span", { class: "rc-label", text: label }), h("span", { class: "rc-value" }, val));
+  });
+  if (!fields.length && !more.filter(Boolean).length) return null;
+  return h("section", { class: "rc-sec" }, h("h4", { class: "rc-sec-title", text: title }), fields.length ? h("div", { class: "rc-grid" }, ...fields) : null, ...more);
+}
+
+function adfChip(sentAt, error) {
+  return sentAt ? ["✓ Sent to CRM", "ok"] : error ? ["CRM e-mail failed", "danger"] : ["CRM e-mail waiting", "warn"];
+}
+
 function showRecord(title, nodes, { phone } = {}) {
   const { h, $ } = ui;
   $("record-title").textContent = title;
-  $("record-body").replaceChildren(...nodes);
+  $("record-body").replaceChildren(...nodes.filter(Boolean));
+  const rich = nodes.some((n) => n?.classList?.contains("rc-head"));
+  $("record-dialog").classList.toggle("rc", rich);
   const actions = $("record-actions");
   actions.replaceChildren(...[
-    phone ? h("button", { type: "button", class: "btn btn-primary", onclick: () => { $("record-dialog").close(); openChat(phone); } }, "Open chat") : null,
+    phone && !rich ? h("button", { type: "button", class: "btn btn-primary", onclick: () => { $("record-dialog").close(); openChat(phone); } }, "Open chat") : null,
     h("button", { class: "btn", value: "close" }, "Close"),
   ].filter(Boolean));
   if (!$("record-dialog").open) $("record-dialog").showModal();
+  $("record-body").scrollTop = 0;
 }
 
 // ---------- leads ----------
@@ -365,22 +429,27 @@ async function viewLead(id) {
         h("strong", { text: carTitle || (v.vin ? `VIN ${v.vin}` : "No car on this lead") }),
         h("div", { class: "muted", text: [v.year, v.fuelType, v.transmission].filter(Boolean).join(" | ") }),
         h("div", { class: "record-price", text: money(v.price) || (carTitle ? "Price N/A" : "") }),
-        v.url ? h("a", { href: v.url, target: "_blank", rel: "noopener noreferrer", text: "View on the dealer's site" }) : null));
+        v.url ? h("a", { href: v.url, target: "_blank", rel: "noopener noreferrer", text: "View on the dealer's site ↗" }) : null));
     showRecord("Lead details", [
-      h("h4", { text: "Customer details" }),
-      detailList([["Name", lead.name], ["Phone", lead.phone], ["Email", lead.email], ["Zip", lead.zip]]),
-      h("h4", { text: "Vehicle" }),
-      car,
-      detailList([["VIN", v.vin], ["Mileage", miles(v.miles)], ["Drivetrain", v.drivetrain], ["Body", v.bodyType],
-        ["On the lot", lead.vehicleUnlistedAt ? `No — not listed since ${day(lead.vehicleUnlistedAt)}` : (v.vin ? "Yes, as of the last daily check" : "")]]),
-      v.vin ? h("button", { type: "button", class: "btn btn-sm", onclick: () => { ui.$("record-dialog").close(); openCar(lead.id); } }, "View full car page") : null,
-      h("h4", { text: "Lead" }),
-      detailList([
-        ["Dealer", lead.dealerName], ["Website", lead.dealerSource], ["Source", sourceLabel(lead.source)],
+      recordHead({
+        name: lead.name, kind: "Lead", sub: [sourceLabel(lead.source), dateTime(lead.createdAt)].filter(Boolean).join(" · "),
+        chips: [adfChip(lead.adfSentAt, lead.adfError), lead.vehicleUnlistedAt ? ["Car no longer listed", "warn"] : null],
+      }),
+      quickActions({
+        chatKey: lead.chatKey, phone: lead.phone, email: lead.email,
+        extra: [v.vin ? h("button", { type: "button", class: "btn rc-act", onclick: () => { ui.$("record-dialog").close(); openCar(lead.id); } }, "🚗 Car page") : null],
+      }),
+      recordSection("Customer", [["Name", lead.name], ["Phone", lead.phone, { type: "tel" }], ["E-mail", lead.email, { type: "email" }], ["Zip", lead.zip]]),
+      recordSection("Vehicle", [
+        ["VIN", v.vin, { type: "mono" }], ["Mileage", miles(v.miles)], ["Drivetrain", v.drivetrain], ["Body", v.bodyType],
+        ["On the lot", lead.vehicleUnlistedAt ? `No, not listed since ${day(lead.vehicleUnlistedAt)}` : (v.vin ? "Yes, as of the last daily check" : "")],
+      ], car),
+      recordSection("Lead", [
+        ["Dealer", lead.dealerName], ["Website", lead.dealerSource, { type: "url" }], ["Source", sourceLabel(lead.source)],
         ["Created", dateTime(lead.createdAt)],
-        ["ADF e-mail", lead.adfSentAt ? `Sent ${dateTime(lead.adfSentAt)}` : (lead.adfError || "Waiting")],
+        ["CRM e-mail (ADF)", lead.adfSentAt ? `Sent ${dateTime(lead.adfSentAt)}` : (lead.adfError || "Waiting"), { wide: true }],
       ]),
-    ].filter(Boolean), { phone: lead.chatKey });
+    ], { phone: lead.chatKey });
     reload(tables.leads);
   } catch (error) {
     ui.toast(error.message, "error");
@@ -443,15 +512,25 @@ function paintAppointments(t, data) {
 
 function viewAppointment(appt) {
   const { h } = ui;
+  const when = [appt.bookingDate, time12(appt.bookingTime)].filter(Boolean).join(" at ");
   showRecord("Booking details", [
-    h("h4", { text: "Customer information" }),
-    detailList([["Name", appt.name || "N/A"], ["Email", appt.email || "N/A"], ["Phone", appt.phone || "N/A"]]),
-    h("h4", { text: "Booking information" }),
-    detailList([
-      ["Date", appt.bookingDate || "N/A"], ["Time", time12(appt.bookingTime) || "N/A"], ["Created", dateTime(appt.createdAt)],
-      ["Dealer", appt.dealerName], ["Source", sourceLabel(appt.source)],
-      ["Vehicle ID", appt.vehicleId], ["Vehicle", appt.vehicleTitle], ["Conversation ID", appt.conversationId],
-      ["ADF e-mail", appt.adfSentAt ? `Sent ${dateTime(appt.adfSentAt)}` : (appt.adfError || "Waiting")],
+    recordHead({
+      name: appt.name, kind: "Visit booking", sub: when || "No time picked",
+      chips: [adfChip(appt.adfSentAt, appt.adfError), appt.source ? [sourceLabel(appt.source), "info"] : null],
+    }),
+    quickActions({
+      chatKey: appt.chatKey, phone: appt.phone, email: appt.email,
+      extra: [appt.tracking ? h("button", { type: "button", class: "btn rc-act", onclick: () => viewTracking(appt) }, "📈 Tracking") : null],
+    }),
+    when ? h("div", { class: "rc-when" },
+      h("span", { class: "rc-when-ic", "aria-hidden": "true", text: "📅" }),
+      h("div", {}, h("strong", { text: appt.bookingDate || "" }), h("span", { class: "muted", text: time12(appt.bookingTime) || "" })),
+      appt.vehicleTitle ? h("div", { class: "rc-when-car" }, h("span", { class: "muted", text: "Car" }), h("strong", { text: appt.vehicleTitle })) : null) : null,
+    recordSection("Customer", [["Name", appt.name], ["Phone", appt.phone, { type: "tel" }], ["E-mail", appt.email, { type: "email" }]]),
+    recordSection("Booking", [
+      ["Dealer", appt.dealerName], ["Source", sourceLabel(appt.source)], ["Created", dateTime(appt.createdAt)],
+      ["Vehicle", appt.vehicleTitle], ["Vehicle ID", appt.vehicleId, { type: "mono" }], ["Conversation ID", appt.conversationId, { type: "mono" }],
+      ["CRM e-mail (ADF)", appt.adfSentAt ? `Sent ${dateTime(appt.adfSentAt)}` : (appt.adfError || "Waiting"), { wide: true }],
     ]),
   ], { phone: appt.chatKey });
 }
@@ -461,15 +540,12 @@ function viewTracking(appt) {
   const t = appt.tracking || {};
   const toConvert = t.visitedAt && t.convertedAt ? Math.round((Date.parse(t.convertedAt) - Date.parse(t.visitedAt)) / 60000) : null;
   showRecord("Tracking analytics", [
-    h("h4", { text: "Visit information" }),
-    detailList([["Visit date", t.visitedAt || "N/A"], ["Source", t.utmSource || appt.source || "N/A"], ["Session ID", t.sessionId || "N/A"], ["Status", t.status || "N/A"]]),
-    h("h4", { text: "User journey" }),
-    detailList([
-      ["Converted", t.convertedAt || "N/A"],
-      ["Time to convert", Number.isFinite(toConvert) ? `${toConvert} min` : "N/A"],
-    ]),
-    t.additionalData ? h("pre", { class: "record-json", text: JSON.stringify(t.additionalData, null, 2) }) : null,
-  ].filter(Boolean), { phone: appt.chatKey });
+    recordHead({ name: appt.name, kind: "Visit tracking", sub: t.utmSource || sourceLabel(appt.source), chips: [t.status ? [t.status, "info"] : null] }),
+    quickActions({ chatKey: appt.chatKey, phone: appt.phone, email: appt.email }),
+    recordSection("Visit", [["Visited", t.visitedAt], ["Source", t.utmSource || sourceLabel(appt.source)], ["Status", t.status], ["Session ID", t.sessionId, { type: "mono", wide: true }]]),
+    recordSection("Journey", [["Converted", t.convertedAt], ["Time to convert", Number.isFinite(toConvert) ? `${toConvert} min` : ""]]),
+    t.additionalData ? recordSection("More data", [], h("pre", { class: "record-json", text: JSON.stringify(t.additionalData, null, 2) })) : null,
+  ], { phone: appt.chatKey });
 }
 
 // ---------- filters ----------
@@ -590,17 +666,23 @@ async function viewTranscript(phone) {
   try {
     const { chat, messages } = await ui.api(`/api/conversations/${encodeURIComponent(phone)}/transcript`);
     const who = (m) => (m.direction === "in" ? (chat.name || "Customer") : m.sender === "bot" ? "AI" : m.sender === "system" ? "Note" : (m.agentName || "Staff"));
-    showRecord(`${chat.name || "Conversation"} · ${CHANNEL_NAMES[chat.channel] || chat.channel}`, [
-      detailList([
-        ["Dealer", chat.dealerName], ["Started", dateTime(chat.startedAt)], ["Last message", dateTime(chat.lastAt)],
-        ["Messages", chat.messages], ["Session time", duration(chat.sessionSeconds)],
-        ["Zip", chat.zip], ["Country", chat.country], ["Page", chat.pageUrl],
-        ["Car found", chat.channel === "website" ? (chat.carFound ? "Yes" : "No") : ""], ["Clicks", clickSummary(chat.clicks)],
-        ["Booked a visit", chat.booked ? "Yes" : "No"], ["Leads", chat.leads || ""],
-      ]),
-      h("div", { class: "transcript" }, ...messages.map((m) => h("div", { class: `transcript-row ${m.direction === "in" ? "in" : "out"}${m.sender === "system" ? " system" : ""}` },
+    const stat = (label, value) => (value === "" || value === null || value === undefined ? null : h("div", { class: "rc-stat" }, h("strong", { text: String(value) }), h("span", { text: label })));
+    showRecord("Chat history", [
+      recordHead({
+        name: chat.name || (chat.channel === "website" ? "Website visitor" : "Customer"),
+        kind: CHANNEL_NAMES[chat.channel] || chat.channel,
+        sub: [chat.dealerName, dateTime(chat.startedAt)].filter(Boolean).join(" · "),
+        chips: [chat.booked ? ["✓ Booked a visit", "ok"] : null, chat.leads ? [`${chat.leads} lead${chat.leads === 1 ? "" : "s"}`, "info"] : null],
+      }),
+      quickActions({ chatKey: phone }),
+      h("div", { class: "rc-stats" }, ...[
+        stat("Messages", chat.messages), stat("Session", duration(chat.sessionSeconds)),
+        chat.channel === "website" ? stat("Car found", chat.carFound ? "Yes" : "No") : null, stat("Last message", day(chat.lastAt)),
+      ].filter(Boolean)),
+      recordSection("Details", [["Zip", chat.zip], ["Country", chat.country], ["Clicks", clickSummary(chat.clicks)], ["Page", chat.pageUrl, { type: "url", wide: true }]]),
+      recordSection("Conversation", [], h("div", { class: "transcript" }, ...messages.map((m) => h("div", { class: `transcript-row ${m.direction === "in" ? "in" : "out"}${m.sender === "system" ? " system" : ""}` },
         h("div", { class: "transcript-meta" }, h("strong", { text: who(m) }), h("span", { class: "muted", text: dateTime(m.createdAt) })),
-        h("div", { class: "transcript-body", text: m.type === "text" ? m.body : `[${m.type}] ${m.body || ""}` })))),
+        h("div", { class: "transcript-body", text: m.type === "text" ? m.body : `[${m.type}] ${m.body || ""}` }))))),
     ], { phone });
   } catch (error) {
     ui.toast(error.message, "error");
