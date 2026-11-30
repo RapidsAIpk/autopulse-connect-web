@@ -13,6 +13,7 @@ import {
 } from "@/store/connectApi";
 import { errorText, isNetworkError } from "@/store/apiBaseQuery";
 import { AuthFooter, Wordmark } from "@/components/site/SiteBits";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const NETWORK = "Network error. Check your connection and try again.";
 const NOTICES: Record<string, ["notice" | "error", string]> = {
@@ -193,6 +194,7 @@ export function LoginView() {
                   spellCheck={false}
                   required
                   maxLength={120}
+                  placeholder="Enter your username or email"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -204,14 +206,14 @@ export function LoginView() {
                     Forgot password?
                   </a>
                 </span>
-                <input
+                <PasswordInput
                   ref={passwordRef}
                   id="password"
                   name="password"
-                  type="password"
                   autoComplete="current-password"
                   required
                   maxLength={256}
+                  placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
