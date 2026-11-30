@@ -691,9 +691,11 @@ function showNumberHint() {
   const select = $("number-dealership");
   if (!hint || !select) return;
   const dealer = state.dealerships.find((row) => String(row.id) === select.value);
-  hint.textContent = dealer?.dealerSource
-    ? `Chatbot website: ${dealer.dealerSource}`
-    : "This store has no website in the CRM, so the chatbot cannot use it yet.";
+  const notes = [dealer?.dealerSource ? `Chatbot website: ${dealer.dealerSource}` : "This store has no website, so the AI cannot look up its cars."];
+  if (dealer?.isTest) notes.push("Test store: real customers who message the number will land in it.");
+  if (dealer?.isDefault) notes.push("The number points here now.");
+  hint.textContent = notes.join(" ");
+  hint.classList.toggle("warn", Boolean(dealer && (dealer.isTest || !dealer.dealerSource)));
 }
 
 function fillNumberBinding(dealerships = []) {
@@ -701,10 +703,10 @@ function fillNumberBinding(dealerships = []) {
   const select = $("number-dealership");
   if (!select) return;
   const bound = dealerships.find((dealer) => dealer.isDefault) || state.dealership;
-  // CRM dealers and inbox-only dealerships; never a test dealership (real customers' messages).
-  select.replaceChildren(...dealerships.filter((dealer) => !dealer.isTest).map((dealer) => h("option", {
+  // Any store: CRM dealers, Connect stores and test stores (the hint warns about test stores and missing websites).
+  select.replaceChildren(...dealerships.map((dealer) => h("option", {
     value: String(dealer.id),
-    text: dealer.dealershipName,
+    text: `${dealer.dealershipName}${dealer.isDefault ? "  ✓ now" : ""}`,
     selected: bound && String(dealer.id) === String(bound.id),
   })));
   showNumberHint();
@@ -2988,25 +2990,22 @@ function wire() {
     const err = $("number-dealership-error");
     const dealer = state.dealerships.find((row) => String(row.id) === select?.value);
     if (!dealer) return;
+    const risks = [
+      dealer.isTest ? "It is a test store: real customers who message the number will land in it." : "",
+      dealer.dealerSource ? "" : "It has no website, so the AI cannot look up its cars.",
+    ].filter(Boolean).join(" ");
     const ok = await confirmDialog({
-      title: "Point this number here?",
-      text: `New messages, the chatbot, and inventory will use ${dealer.dealershipName}. Chats already in the inbox stay with their dealership.`,
-      okLabel: "Use this dealership",
+      title: "Point the WhatsApp number here?",
+      text: `New WhatsApp messages, the chatbot and inventory will use ${dealer.dealershipName}. Chats already in the inbox stay with their store. You keep viewing the store you are on.${risks ? ` Note: ${risks}` : ""}`,
+      okLabel: "Point it here",
     });
     if (!ok) return;
     err.hidden = true;
     try {
-      const next = await api("/api/dealerships/current", { method: "POST", body: { crmId: dealer.id, bind: true } });
-      if (next.crm) state.crm = true;
-      state.active = null;
-      state.messages = [];
-      $("messages")?.replaceChildren();
-      applyDealership(next.dealership, next.dealerships);
-      applyAiInbound(next.aiInboundEnabled, next.aiPlatforms, next.aiTakeoverMinutes);
-      // Pages with their own store picker (Dashboard) go back to following the store being viewed.
-      document.dispatchEvent(new CustomEvent("dealership:switched", { detail: { id: next.dealership?.id } }));
-      await Promise.all([loadContacts(), loadStats(), loadAssignableStaff()]);
-      toast(`This number now works for ${next.dealership.dealershipName}`, "success");
+      const res = await api("/api/whatsapp-number", { method: "POST", body: { store: dealer.id } });
+      const list = await api("/api/dealerships");
+      fillNumberBinding(list.dealerships || state.dealerships);
+      toast(`The WhatsApp number now goes to ${res.name}${res.warnings?.length ? `. ${res.warnings.join(" ")}` : ""}`, res.warnings?.length ? "warn" : "success");
     } catch (error) {
       err.textContent = error.message;
       err.hidden = false;
