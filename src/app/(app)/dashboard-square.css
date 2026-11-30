@@ -200,3 +200,211 @@
 
 /* Leads page: an empty cell (no ZIP, no VIN, …) shows a muted "—", like the Car column does when there is no car. */
 #view-leads #leads-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
+
+/* Appointments page table (#appts-body): the same look as the Leads page table — bold dark column names centred over
+   centred content, no faint "↕" hint, white / grey zebra rows, the Actions cell as a real table cell with coloured
+   buttons, and a muted "—" in empty cells. Other tables are unchanged. */
+#view-appointments .records-table:has(> #appts-body) { font-size: 14.5px; }
+#view-appointments #appts-head th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-appointments #appts-head th.sortable:not(.sorted-asc, .sorted-desc)::after { content: none; }
+#view-appointments #appts-body td { padding: 16px 18px; border-bottom: 0; color: var(--text); text-align: center; }
+#view-appointments #appts-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-appointments #appts-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-appointments #appts-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-appointments #appts-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-appointments #appts-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
+
+#view-appointments #appts-body td.records-actions { display: table-cell; white-space: nowrap; text-align: center; vertical-align: middle; }
+#view-appointments #appts-body .records-actions .icon-btn { width: 38px; height: 38px; padding: 0; margin-right: 6px; vertical-align: middle; }
+#view-appointments #appts-body .records-actions .icon-btn:last-child { margin-right: 0; }
+#view-appointments #appts-body .records-actions .icon-btn svg { width: 17px; height: 17px; }
+#view-appointments #appts-body .icon-btn[aria-label="View appointment"] { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-appointments #appts-body .icon-btn[aria-label="View appointment"]:hover { color: #fff; background: var(--chb-1); }
+#view-appointments #appts-body .icon-btn[aria-label="Open chat"] { color: var(--chb-3); background: color-mix(in srgb, var(--chb-3) 14%, transparent); }
+#view-appointments #appts-body .icon-btn[aria-label="Open chat"]:hover { color: #fff; background: var(--chb-3); }
+#view-appointments #appts-body .icon-btn[aria-label^="No chat"] { color: var(--muted); background: var(--panel-2); }
+#view-appointments #appts-body .icon-btn.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-appointments #appts-body .icon-btn.danger:hover { color: #fff; background: var(--danger); }
+
+/* Vehicles page table (#veh-body): the same look as the Leads and Appointments tables — bold dark column names
+   centred over centred content, white / grey zebra rows, the Action cell as a real table cell with coloured buttons,
+   and a muted "—" in empty cells. The Car column stays left-aligned (photo + name). Other tables are unchanged. */
+#view-vehicles .records-table:has(> #veh-body) { font-size: 14.5px; }
+#view-vehicles #veh-head th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-vehicles #veh-body td { padding: 14px 18px; border-bottom: 0; color: var(--text); text-align: center; }
+#view-vehicles #veh-head th:first-child,
+#view-vehicles #veh-body td:first-child { text-align: left; }
+#view-vehicles #veh-body td[colspan] { text-align: center; }
+#view-vehicles #veh-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-vehicles #veh-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-vehicles #veh-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-vehicles #veh-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-vehicles #veh-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
+#view-vehicles #veh-body .car-cell img { border-radius: 6px; }
+
+#view-vehicles #veh-body td.records-actions { display: table-cell; white-space: nowrap; text-align: center; vertical-align: middle; }
+#view-vehicles #veh-body .records-actions .icon-btn { width: 38px; height: 38px; padding: 0; margin-right: 6px; vertical-align: middle; }
+#view-vehicles #veh-body .records-actions .icon-btn:last-child { margin-right: 0; }
+#view-vehicles #veh-body .records-actions .icon-btn svg { width: 17px; height: 17px; }
+#view-vehicles #veh-body .icon-btn[aria-label="View car"] { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-vehicles #veh-body .icon-btn[aria-label="View car"]:hover { color: #fff; background: var(--chb-1); }
+#view-vehicles #veh-body .icon-btn[aria-label="Copy public link"] { color: var(--c-violet); background: color-mix(in srgb, var(--c-violet) 14%, transparent); }
+#view-vehicles #veh-body .icon-btn[aria-label="Copy public link"]:hover { color: #fff; background: var(--c-violet); }
+#view-vehicles #veh-body .icon-btn[aria-label="Edit this car"] { color: var(--c-amber); background: color-mix(in srgb, var(--c-amber) 16%, transparent); }
+#view-vehicles #veh-body .icon-btn[aria-label="Edit this car"]:hover { color: #fff; background: var(--c-amber); }
+#view-vehicles #veh-body .icon-btn[aria-label="Mark sold"] { color: var(--chb-3); background: color-mix(in srgb, var(--chb-3) 14%, transparent); }
+#view-vehicles #veh-body .icon-btn[aria-label="Mark sold"]:hover { color: #fff; background: var(--chb-3); }
+#view-vehicles #veh-body .icon-btn.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+#view-vehicles #veh-body .icon-btn.danger:hover { color: #fff; background: var(--danger); }
+
+/* Conversations page table (#convs-body): the same look as the Leads / Appointments / Vehicles tables — bold dark
+   column names centred over centred content, no faint "↕" hint, white / grey zebra rows, the Action cell as a real
+   table cell with coloured buttons, and a muted "—" in empty cells. "First question" (long text) stays left-aligned. */
+#view-conversations .records-table:has(> #convs-body) { font-size: 14.5px; }
+#view-conversations #convs-head th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-conversations #convs-head th.sortable:not(.sorted-asc, .sorted-desc)::after { content: none; }
+#view-conversations #convs-body td { padding: 16px 18px; border-bottom: 0; color: var(--text); text-align: center; }
+#view-conversations #convs-body td.muted { color: var(--muted); }
+#view-conversations #convs-body td.records-question { text-align: left; }
+#view-conversations #convs-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-conversations #convs-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-conversations #convs-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-conversations #convs-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-conversations #convs-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
+
+#view-conversations #convs-body td.records-actions { display: table-cell; white-space: nowrap; text-align: center; vertical-align: middle; }
+#view-conversations #convs-body .records-actions .icon-btn { width: 38px; height: 38px; padding: 0; margin-right: 6px; vertical-align: middle; }
+#view-conversations #convs-body .records-actions .icon-btn:last-child { margin-right: 0; }
+#view-conversations #convs-body .records-actions .icon-btn svg { width: 17px; height: 17px; }
+#view-conversations #convs-body .icon-btn[aria-label="View conversation"] { color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); }
+#view-conversations #convs-body .icon-btn[aria-label="View conversation"]:hover { color: #fff; background: var(--chb-1); }
+#view-conversations #convs-body .icon-btn[aria-label="Open in inbox"] { color: var(--chb-3); background: color-mix(in srgb, var(--chb-3) 14%, transparent); }
+#view-conversations #convs-body .icon-btn[aria-label="Open in inbox"]:hover { color: #fff; background: var(--chb-3); }
+
+/* Appointments page number cards: the same layout as the Inbox cards — label on top, number under it, coloured icon
+   square in the top-right corner (src/lib/inboxStatIcons.ts). */
+#view-appointments .stat {
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
+  min-height: 66px; padding: 10px 48px 10px 14px;
+}
+#view-appointments .stat strong { font-size: 22px; }
+#view-appointments .stat-ico {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+  display: grid; place-items: center; color: #fff; background: var(--ico-c, var(--accent));
+}
+#view-appointments .stat-ico svg { width: 16px; height: 16px; stroke-width: 2; }
+#view-appointments .stat-ico.a-total { --ico-c: var(--c-teal); }
+#view-appointments .stat-ico.a-month { --ico-c: var(--c-blue); }
+#view-appointments .stat-ico.a-fb { --ico-c: #1877f2; }
+#view-appointments .stat-ico.a-rate { --ico-c: var(--c-violet); }
+
+/* Conversations page number cards: same layout as the Inbox / Appointments cards (src/lib/inboxStatIcons.ts). */
+#view-conversations .stat {
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
+  min-height: 66px; padding: 10px 48px 10px 14px;
+}
+#view-conversations .stat strong { font-size: 22px; }
+#view-conversations .stat-ico {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+  display: grid; place-items: center; color: #fff; background: var(--ico-c, var(--accent));
+}
+#view-conversations .stat-ico svg { width: 16px; height: 16px; stroke-width: 2; }
+#view-conversations .stat-ico.c-chats { --ico-c: var(--c-violet); }
+#view-conversations .stat-ico.c-messages { --ico-c: var(--c-blue); }
+#view-conversations .stat-ico.c-session { --ico-c: var(--c-orange); }
+#view-conversations .stat-ico.c-average { --ico-c: var(--c-amber); }
+#view-conversations .stat-ico.c-booked { --ico-c: var(--c-teal); }
+
+/* Visitors page number cards (src/lib/visitorCardIcons.ts): an icon square in the top-right corner of each card, in
+   the card's own colour. The cards keep their layout, text and click-to-filter. */
+#view-visitors .vis-cards .dash-card { position: relative; padding-right: 50px; }
+#view-visitors .vis-card-ico {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+  display: grid; place-items: center; color: #fff; background: var(--card-c, var(--accent));
+}
+#view-visitors .vis-card-ico svg { width: 16px; height: 16px; stroke-width: 2; }
+
+/* Visitors page table (#visitors-body): the same look as the Leads / Appointments / Vehicles / Conversations tables —
+   bold dark column names centred over centred content, no faint "↕" hint, white / grey zebra rows, and the View
+   button as a blue tile. Visitor, Contact and Last page (names, e-mails, links) stay left-aligned. */
+#view-visitors .records-table:has(> #visitors-body) { font-size: 14.5px; }
+#view-visitors #visitors-head th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: center;
+}
+#view-visitors #visitors-head th.sortable:not(.sorted-asc, .sorted-desc)::after { content: none; }
+#view-visitors #visitors-body td { padding: 14px 18px; border-bottom: 0; color: var(--text); text-align: center; }
+#view-visitors #visitors-head th:first-child,
+#view-visitors #visitors-body td:first-child,
+#view-visitors #visitors-body td.vis-contact,
+#view-visitors #visitors-body td.vis-last { text-align: left; }
+#view-visitors #visitors-body td.records-empty { text-align: center; color: var(--muted); }
+#view-visitors #visitors-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-visitors #visitors-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-visitors #visitors-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-visitors #visitors-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-visitors #visitors-body td:not(.records-actions):empty::before { content: "\2014"; color: var(--muted); }
+
+#view-visitors #visitors-body td.records-actions { display: table-cell; white-space: nowrap; text-align: center; vertical-align: middle; }
+#view-visitors #visitors-body .records-actions .btn {
+  border: 0; color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent); font-weight: 600;
+}
+#view-visitors #visitors-body .records-actions .btn:hover { color: #fff; background: var(--chb-1); }
+
+/* Visitors table: the View button as an eye icon tile, like the View buttons in the other tables. */
+#view-visitors #visitors-body .records-actions .btn.vis-view-ico {
+  width: 38px; height: 38px; min-height: 0; padding: 0; display: inline-grid; place-items: center; vertical-align: middle;
+}
+#view-visitors #visitors-body .records-actions .btn.vis-view-ico svg { width: 17px; height: 17px; }
+
+/* Visitors table: headings line up with their data — Contact (3rd) and Last page (8th) are left-aligned like their
+   cells (Visitor, 1st, already is). The last column's heading is blank in the code; it shows "Action", centred over
+   the View (eye) button. */
+#view-visitors #visitors-head th:nth-child(3),
+#view-visitors #visitors-head th:nth-child(8) { text-align: left; }
+#view-visitors #visitors-head th:last-child { text-align: center; }
+#view-visitors #visitors-head th:last-child:empty::before { content: "Action"; }
+
+/* Visitors page layout: the "Who is visiting your website" guide, "Most viewed cars" and "What they look at" side by
+   side in one row (equal heights), then the warning (when shown), the number cards and the visitors table full width.
+   The inner .page-grid wrapper is flattened (display: contents) so its panels can join the top row. Narrower
+   screens: guide on its own row, the two panels side by side; phones: everything stacked. */
+#view-visitors:not([hidden]) {
+  display: grid; gap: 12px; align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "guide cars kinds" "off off off" "cards cards cards" "table table table";
+}
+#view-visitors > .page-grid { display: contents; }
+#view-visitors > .guide { grid-area: guide; margin: 0; }
+#view-visitors > #visitors-off { grid-area: off; margin: 0; }
+#view-visitors > #visitors-stats { grid-area: cards; margin: 0; }
+#view-visitors #visitors-cars-panel { grid-area: cars; }
+#view-visitors #visitors-kinds-panel { grid-area: kinds; }
+#view-visitors #visitors-panel { grid-area: table; }
+#view-visitors > .guide, #view-visitors #visitors-cars-panel, #view-visitors #visitors-kinds-panel { align-self: stretch; }
+#view-visitors > .guide { flex-wrap: wrap; }
+#view-visitors > .guide .guide-help { margin-left: 54px; }
+
+@media (max-width: 1180px) {
+  #view-visitors:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "guide guide" "cars kinds" "off off" "cards cards" "table table";
+  }
+  #view-visitors > .guide { flex-wrap: nowrap; }
+  #view-visitors > .guide .guide-help { margin-left: 0; }
+}
+@media (max-width: 760px) {
+  #view-visitors:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "guide" "cars" "kinds" "off" "cards" "table";
+  }
+}
