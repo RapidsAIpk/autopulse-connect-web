@@ -97,9 +97,9 @@ export async function loadStores() {
     }), billingLine(s)),
     h("td", { text: String(s.leads) }),
     h("td", {}, actionsFor(s)),
-  )) : [h("tr", {}, h("td", { colspan: "9", class: "muted records-empty", text: "No stores match these filters." }))]));
+  )) : [h("tr", {}, h("td", { colspan: "9", class: "muted records-empty", text: "No dealers match these filters." }))]));
   const from = data.total ? (data.page - 1) * data.perPage + 1 : 0;
-  $("stores-count").textContent = data.total ? `Showing ${from} to ${Math.min(data.page * data.perPage, data.total)} of ${data.total} stores` : "No stores";
+  $("stores-count").textContent = data.total ? `Showing ${from} to ${Math.min(data.page * data.perPage, data.total)} of ${data.total} dealers` : "No dealers";
   pager($("stores-pager"), data.page, data.perPage, data.total, (p) => { t.page = p; loadStores(); });
 }
 

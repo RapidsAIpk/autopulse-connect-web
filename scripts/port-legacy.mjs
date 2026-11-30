@@ -24,7 +24,11 @@ function patchAppMarkup(markup) {
   if (at < 0) throw new Error("app.html: Latest leads heading not found");
   const end = /(<tbody id="dash-leads"><\/tbody>\s*<\/table>\s*<\/div>)/;
   const rest = markup.slice(at + head.length).replace(end, '$1\n          <div class="dash-more-row"><a href="#view=leads" class="dash-more" data-go="leads">View more</a></div>');
-  return `${markup.slice(0, at)}<div class="dash-head"><h3>Latest leads</h3></div>${rest}`;
+  const out = `${markup.slice(0, at)}<div class="dash-head"><h3>Latest leads</h3></div>${rest}`;
+  // Side menu: the admin "Stores" screen is called "Dealers".
+  const storesBtn = 'data-view="stores" title="Stores" aria-label="Stores"';
+  if (!out.includes(storesBtn)) throw new Error("app.html: Stores menu button not found");
+  return out.replace(storesBtn, 'data-view="stores" title="Dealers" aria-label="Dealers"');
 }
 
 const PAGES = {
@@ -87,6 +91,13 @@ for (const file of MODULES) {
       .replace('timeChart(card("chats", 6), {', 'conversationsChart(card("chats", 6), {')
       .replace('data: d.chatsByDay, stack: true,', 'data: d.chatsByDay,')
       .replace('timeChart(card("car-pages", d.tracking ? 6 : 4), {', 'carPagesChart(card("car-pages", d.tracking ? 6 : 4), {');
+  }
+  // The admin "Stores" screen is called "Dealers" (page title here; menu button in patchAppMarkup; texts in stores.js).
+  if (file === "app.js") src = src.replace('stores: ["Stores", ', 'stores: ["Dealers", ');
+  if (file === "stores.js") {
+    src = src
+      .replace('text: "No stores match these filters."', 'text: "No dealers match these filters."')
+      .replace('of ${data.total} stores` : "No stores"', 'of ${data.total} dealers` : "No dealers"');
   }
   const fetches = (src.match(/\bfetch\(/g) || []).length;
   src = src.replace(/\bfetch\(/g, "legacyFetch(");

@@ -492,7 +492,7 @@ const VIEW_META = {
   pages: ["Pages", "Your dealership page and staff pages, with QR codes to share"],
   activity: ["Activity", "Audit trail and system status"],
   settings: ["Settings", "Your account, AI switches, e-mails and alerts"],
-  stores: ["Stores", "Every dealership: contacts, subscription, leads, and admin tools"],
+  stores: ["Dealers","Every dealership: contacts, subscription, leads, and admin tools"],
   faqs: ["FAQs", "Answers to common questions, from AutoPulse"],
   support: ["Support", "Questions and requests to AutoPulse, with the answers"],
 };
