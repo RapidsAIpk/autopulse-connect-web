@@ -14,7 +14,7 @@ import { initSupport, mountFaqs, mountSupport, refreshSupportBadge, onSupportEve
 import { applyStoreKind, initTeam, loadAiProfile, loadMyPage, loadStorePage, loadStoreSettings, loadTeam } from "./team.js";
 import { initStock, loadStockPanel } from "./stock.js";
 import { initJourney, journeyAction, journeyScreen, reportClientError } from "./journey.js";
-import { activityStoreName, auditQuery, filterAuditByUser, initActivity, loadActivityTabs } from "./activity.js";
+import { actionText, activityStoreName, auditQuery, filterAuditByUser, initActivity, loadActivityTabs } from "./activity.js";
 import { initStart, loadStart } from "./start.js";
 import { initPopups, loadPopups } from "./popups.js";
 import { initVisitors, loadTrackingPanel, loadVisitorsView } from "./visitors.js";
@@ -519,7 +519,7 @@ const VIEW_META = {
   store: ["Store", "Store details, contacts, what the AI knows, and your stores"],
   staff: ["Team", "Your people, their departments, how new chats are shared, and who can do what"],
   pages: ["Pages", "Your dealership page and staff pages, with QR codes to share"],
-  activity: ["Activity", "Audit trail and system status"],
+  activity: ["Activity", "Who is online, errors & bugs, the audit trail, app logs and system status"],
   settings: ["Settings", "Your account, AI switches, e-mails and alerts"],
   stores: ["Dealers","Every dealership: contacts, subscription, leads, and admin tools"],
   faqs: ["FAQs", "Answers to common questions, from AutoPulse"],
@@ -2867,7 +2867,7 @@ async function loadActivity() {
         h("td", { text: dateTime(e.createdAt) }),
         h("td", {}, e.username && e.userId ? h("button", { type: "button", class: "link-btn", text: `@${e.username}`, "data-tip": "Show only this person", onclick: () => filterAuditByUser(e.userId, `@${e.username}`) }) : e.username ? `@${e.username}` : "—"),
         h("td", { class: "muted", text: e.storeId ? activityStoreName(e.storeId) : "—" }),
-        h("td", { text: ACTION_LABELS[e.action] || e.action }),
+        h("td", { text: actionText(e.action, (x) => ACTION_LABELS[x] || x) }),
         h("td", { text: e.target && /^\d+$/.test(e.target) ? formatPhone(e.target) : e.target || "—" }),
         h("td", { class: "muted", text: e.ip || "—" })));
     }

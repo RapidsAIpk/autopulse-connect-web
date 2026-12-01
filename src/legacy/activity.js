@@ -257,9 +257,9 @@ function personStore(p) {
 function paintJourneyFilters() {
   const { h } = ctx;
   const f = filters.journeys;
-  document.getElementById("act-journey-filters").replaceChildren(
+  document.getElementById("act-journey-filters").replaceChildren(...[
     storeSelect(f.storeId, (v) => { f.storeId = v; loadJourneyList(); }),
-    f.userId ? h("button", { type: "button", class: "btn btn-sm chip-x", text: `${f.userName || `Person ${f.userId}`} ✕`, "data-tip": "Show everyone", onclick: () => { f.userId = ""; f.userName = ""; loadJourneysTab(); } }) : null);
+    f.userId ? h("button", { type: "button", class: "btn btn-sm chip-x", text: `${f.userName || `Person ${f.userId}`} ✕`, "data-tip": "Show everyone", onclick: () => { f.userId = ""; f.userName = ""; loadJourneysTab(); } }) : null].filter(Boolean));
   document.getElementById("act-journey-title").textContent = f.userId ? `${f.userName || "This person"}: steps` : "Recent steps (everyone)";
 }
 
@@ -448,10 +448,10 @@ function paintAuditFilters() {
     input.addEventListener("change", () => { f[key] = input.value; auditChanged(); });
     return h("label", { class: "inline-field" }, h("span", { class: "muted", text: label }), input);
   };
-  box.replaceChildren(
+  box.replaceChildren(...[
     storeSelect(f.storeId, (v) => { f.storeId = v; auditChanged(); }),
     actionSel, date("from", "From"), date("to", "To"),
-    f.userId ? h("button", { type: "button", class: "btn btn-sm chip-x", text: `${f.userName || `Person ${f.userId}`} ✕`, onclick: () => { f.userId = ""; f.userName = ""; auditChanged(); } }) : null);
+    f.userId ? h("button", { type: "button", class: "btn btn-sm chip-x", text: `${f.userName || `Person ${f.userId}`} ✕`, onclick: () => { f.userId = ""; f.userName = ""; auditChanged(); } }) : null].filter(Boolean));
 }
 
 let auditHook = null;

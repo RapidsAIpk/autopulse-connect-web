@@ -74,10 +74,5 @@ function addTabs(root: Document, viewId: string, tabs: Array<[panel: HTMLElement
 export function addChatWidgetTabs(root: Document) {
   addTabs(root, "view-chatwidget", CHAT_TABS, "Website chat sections");
   addTabs(root, "view-store", STORE_TABS.map((id) => [id]), "Store sections");
-  // Activity: Audit log, System, Website enquiries, Outside services (its panels have no ids: taken in page order).
-  const activity = root.getElementById("view-activity");
-  if (activity) {
-    const panels = [...activity.querySelectorAll<HTMLElement>(":scope > .activity-grid > .panel, :scope > .panel")];
-    addTabs(root, "view-activity", panels.map((p) => [p]), "Activity sections");
-  }
+  // Activity has its own tabs (Who's online, Errors & bugs, Audit log…): see legacy/activity.js.
 }

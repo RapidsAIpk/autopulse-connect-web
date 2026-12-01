@@ -2185,7 +2185,11 @@ a.chip-menu-item { text-decoration: none; }
 .act-tabs { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin-bottom: 14px; }
 .act-tabs .count-pill { margin-left: 6px; background: var(--danger-soft); color: var(--danger-text); }
 #view-activity > .panel { margin-bottom: 14px; }
-.act-filters, #act-error-filters, #act-log-filters, #act-journey-filters { flex-wrap: wrap; gap: 8px; align-items: center; }
+.act-filters, #act-error-filters, #act-log-filters, #act-journey-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.act-filters { justify-content: flex-start; }
+.act-filters select, .act-filters input, #act-error-filters select, #act-log-filters select, #act-log-filters input, #act-journey-filters select { width: auto; min-width: 150px; max-width: 260px; }
+#act-log-filters input[type=search] { min-width: 200px; }
+.act-panel .panel-head-row { flex-wrap: wrap; gap: 10px; }
 .act-filters { margin: 6px 0 12px; }
 .inline-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .chip-x { border-radius: 999px; }
@@ -2233,3 +2237,7 @@ a.chip-menu-item { text-decoration: none; }
   .act-steps-all .act-step { flex-wrap: wrap; }
   .act-step small { margin-left: 0; }
 }
+/* Audit log with its Store column: Action (5th) reads left-aligned, Store centred like the others. */
+#view-activity #audit-body tr td:nth-child(4) { text-align: center; }
+#view-activity #audit-body tr td:nth-child(5) { text-align: left; }
+#view-activity [data-act-tab="audit"] .table th { font-size: 12px; }
