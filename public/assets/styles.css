@@ -2175,3 +2175,5 @@ a.chip-menu-item { text-decoration: none; }
 /* Other dealerships menu: an item that can't be opened in Connect (shown for information only). */
 .chip-menu-item.is-info { cursor: default; opacity: .75; }
 .chip-menu-item.is-info:hover { background: none; }
+/* Stores list: a CRM dealer disconnected from AutoPulse CRM (team and passwords managed in Connect). */
+.type-disconnected { margin-left: 6px; background: var(--panel-2); color: var(--muted); border: 1px dashed var(--line-2, var(--line)); }

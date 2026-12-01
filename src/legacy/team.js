@@ -318,9 +318,13 @@ export async function loadTeam() {
   const intro = $("team-intro");
   if (intro) {
     intro.dataset.connect ||= intro.textContent;
-    intro.textContent = data.crm ? "Everyone who answers this dealership's chats: its AutoPulse CRM team, and people added in Connect only." : intro.dataset.connect;
+    intro.textContent = data.crm && data.disconnected ? "Everyone who answers this dealership's chats. Disconnected from AutoPulse CRM: the team and passwords are managed here."
+      : data.crm ? "Everyone who answers this dealership's chats: its AutoPulse CRM team, and people added in Connect only." : intro.dataset.connect;
   }
-  if (data.crm) {
+  if (data.crm && data.disconnected) {
+    // Disconnected from AutoPulse CRM: the whole team and their passwords are managed here.
+    note.textContent = "This dealership is disconnected from AutoPulse CRM, so its whole team and their passwords are managed here. Everyone signs in at connect.autopulse.ai with their e-mail and a Connect password (their AutoPulse CRM password no longer works). Give someone a temporary password with More → New temporary password, then download their sign-in sheet to share.";
+  } else if (data.crm) {
     note.textContent = `People marked "From AutoPulse CRM" are added and removed in the CRM and sign in with their CRM login; here you can set their Connect role and departments, or turn them off in Connect only. "Add person" adds someone to Connect only (they sign in with their e-mail and a Connect password).${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
   }
   $("team-add-btn").hidden = !data.you.canManage;
@@ -373,6 +377,9 @@ function paintTeam() {
         acts.push(h("button", { type: "button", class: "btn btn-sm", text: "Edit", onclick: () => openMember(m) }));
         acts.push(h("button", { type: "button", class: "btn btn-sm", text: m.disabled ? "Turn on" : "Turn off", onclick: () => rowAction(m, "toggle") }));
       }
+    } else if (data.disconnected && m.role === "owner" && data.you.role === "admin") {
+      // Disconnected from AutoPulse CRM: only AutoPulse resets the dealership's own account.
+      acts.push(h("button", { type: "button", class: "btn btn-sm", text: "New temporary password", onclick: () => rowAction(m, "password") }));
     } else if (mayChange(m)) {
       acts.push(h("button", { type: "button", class: "btn btn-sm", text: "Edit", onclick: () => openMember(m) }));
       const more = h("select", { class: "btn btn-sm", "aria-label": `More for ${m.name}` },
@@ -386,7 +393,7 @@ function paintTeam() {
     }
     return h("tr", {},
       h("td", {}, h("div", { class: "who" }, h("strong", { text: m.name + (m.id === data.you.id ? " (you)" : "") }), h("small", { text: [m.title, m.email].filter(Boolean).join(" · ") }),
-        data.crm ? h("span", { class: `src-pill ${fromCrm(m) ? "crm" : "connect"}`, text: fromCrm(m) ? "From AutoPulse CRM" : "Connect only" }) : null)),
+        data.crm ? h("span", { class: `src-pill ${fromCrm(m) ? "crm" : "connect"}`, text: fromCrm(m) ? "From AutoPulse CRM" : m.fromCrm ? "From CRM · managed here" : "Connect only" }) : null)),
       h("td", {}, h("span", { class: `tag role-${m.role}`, text: ROLE_LABEL[m.role], "data-tip": m.roleSetInConnect ? "Set in Connect (overrides the AutoPulse CRM role)" : m.source === "crm" ? "From the AutoPulse CRM role's permissions" : "" }),
         m.crmRole ? h("small", { class: "crm-role", text: `CRM: ${m.crmRole}`, "data-tip": "This person's role in AutoPulse CRM" }) : null),
       h("td", {}, m.role === "owner" ? h("span", { class: "muted", text: "All" }) : chips(m.departments.map(deptLabel))),
@@ -443,12 +450,43 @@ function openMember(member) {
   $("member-dialog").showModal();
 }
 
-function showSecret(title, text, value) {
-  const { $ } = ctx;
+function showSecret(title, text, value, member = null) {
+  const { $, h } = ctx;
   $("secret-title").textContent = title;
   $("secret-text").textContent = text;
   $("secret-value").textContent = value;
+  // A person with a temporary password: offer their one-page sign-in sheet (PDF) to share.
+  let sheet = document.getElementById("secret-sheet");
+  if (!sheet) {
+    sheet = h("button", { type: "button", class: "btn", id: "secret-sheet", text: "Download sign-in sheet (PDF)" });
+    $("secret-dialog").querySelector(".dialog-actions")?.prepend(sheet);
+  }
+  sheet.hidden = !member?.id || !member?.email;
+  sheet.onclick = () => downloadSignInSheet(member, value);
   $("secret-dialog").showModal();
+}
+
+/** The person's sign-in sheet: the temporary password is sent once to make the PDF and is not kept anywhere. */
+async function downloadSignInSheet(member, password) {
+  const { toast, state } = ctx;
+  try {
+    const headers = { "Content-Type": "application/json", "X-CSRF-Token": state.csrf };
+    if (state.sessionToken) headers["X-Session-Token"] = state.sessionToken;
+    const res = await fetch(`/api/team/${encodeURIComponent(member.id)}/sign-in-sheet`, { method: "POST", credentials: "same-origin", headers, body: JSON.stringify({ password }) });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error || d.message || `Download failed (${res.status})`);
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") || "")?.[1] || "AutoPulse-Connect-sign-in.pdf";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } catch (error) {
+    toast(error.message, "error");
+  }
 }
 
 async function saveMember(event) {
@@ -478,7 +516,7 @@ async function saveMember(event) {
       const result = await api("/api/team", { method: "POST", body: { ...body, method: fd.get("method"), password: String(fd.get("password") || "") } });
       $("member-dialog").close();
       if (result.temporaryPassword) {
-        showSecret("Temporary password", `${result.member.name} signs in with ${result.member.email} and this password, then chooses their own.`, result.temporaryPassword);
+        showSecret("Temporary password", `${result.member.name} signs in with ${result.member.email} and this password, then chooses their own.`, result.temporaryPassword, result.member);
       } else {
         toast(`Invite e-mailed to ${result.member.email}`, "success");
       }
@@ -508,7 +546,7 @@ async function rowAction(m, action) {
     if (action === "password") {
       if (!await confirmDialog({ title: "New temporary password", text: `${m.name} is signed out and must use the new password, then choose their own.`, okLabel: "Make new password" })) return;
       const result = await api(`/api/team/${m.id}/password`, { method: "POST", body: {} });
-      showSecret("New temporary password", `${m.name} signs in with ${m.email} and this password.`, result.temporaryPassword);
+      showSecret("New temporary password", m.email ? `${m.name} signs in with ${m.email} and this password.` : `${m.name} has no e-mail yet: add one with Edit so they can sign in.`, result.temporaryPassword, m);
     } else if (action === "invite") {
       await api(`/api/team/${m.id}/invite`, { method: "POST", body: {} });
       toast(`Invite e-mailed again to ${m.email}`, "success");
