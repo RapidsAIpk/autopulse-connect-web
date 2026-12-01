@@ -2274,4 +2274,5 @@ a.chip-menu-item { text-decoration: none; }
 .ua-row.visit-start { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .ua-cars td { font-size: 12.5px; }
 @media (max-width: 720px) { .ua-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ua-row { grid-template-columns: 58px 20px minmax(0, 1fr); } }
-.hd-ai .ua-btn { height: 28px; font-size: 12px; padding: 0 10px; }
+.thread-head > .ua-host { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; min-width: 0; max-width: 100%; overflow: hidden; margin-right: 2px; }
+.thread-head .ua-btn { height: 28px; font-size: 12px; padding: 0 10px; }

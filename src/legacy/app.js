@@ -2332,12 +2332,13 @@ function eventBody(text) {
 function paintActivity() {
   const old = $("t-activity");
   if (old) { old.hidden = true; old.replaceChildren(); } // the old activity chips row
-  // In the header's top row, next to the "AI answering" tag.
-  const slot = $("hd-ai") || document.querySelector("#thread .thread-meta");
+  // In the header's top row, just left of the "AI answering" tag: placed in the row's free middle space (not in the
+  // right-hand controls, whose width also sets the second row's width).
+  const slot = document.querySelector("#thread .thread-head");
   if (!slot) return;
   let host = $("ua-host");
   if (!host) host = h("span", { id: "ua-host", class: "ua-host", hidden: true });
-  if (host.parentElement !== slot || host !== slot.lastElementChild) slot.append(host);
+  if (host.parentElement !== slot) slot.append(host);
   paintUserActivityBanner(host, state.active, state.messages);
 }
 
