@@ -23,6 +23,7 @@ const BACKEND_PATHS = [
   "/verify-email",
   "/auth/google",
   "/auth/google/:path*",
+  "/sso/:path*", // one-click sign-in from AutoPulse CRM
   "/healthz",
   "/readyz",
 ];
