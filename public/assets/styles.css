@@ -2180,3 +2180,56 @@ a.chip-menu-item { text-decoration: none; }
 /* Dealers table: the Type column wraps so extra tags (Test, Disconnected from CRM) are never cut off. */
 #view-stores #stores-body td:nth-child(3) { white-space: normal; overflow: visible; text-overflow: clip; }
 #view-stores #stores-body td:nth-child(3) .source-tag { margin: 2px 3px; }
+
+/* ---------- Activity (AutoPulse admins) and team activity (1 Dec 2026) ---------- */
+.act-tabs { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin-bottom: 14px; }
+.act-tabs .count-pill { margin-left: 6px; background: var(--danger-soft); color: var(--danger-text); }
+#view-activity > .panel { margin-bottom: 14px; }
+.act-filters, #act-error-filters, #act-log-filters, #act-journey-filters { flex-wrap: wrap; gap: 8px; align-items: center; }
+.act-filters { margin: 6px 0 12px; }
+.inline-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.chip-x { border-radius: 999px; }
+.act-gap { margin-top: 18px; }
+.dot-online { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.act-online { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.act-person { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+.act-person:hover, .act-person.active { border-color: var(--accent-line); background: var(--accent-soft); }
+.act-person .dot-online { background: var(--ok); margin-top: 5px; box-shadow: 0 0 0 3px var(--ok-soft); }
+.act-person-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.act-person-text small { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-session { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.act-session-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin-bottom: 6px; }
+.act-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.act-step { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; padding: 3px 0; min-width: 0; }
+.act-step time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; min-width: 62px; }
+.act-steps-all .act-step time { min-width: 110px; }
+.act-step small { margin-left: auto; white-space: nowrap; }
+.act-step.k-signin > span, .act-step.k-signout > span { font-weight: 650; }
+.act-step.k-action > span { color: var(--text); }
+.act-step.k-screen > span { color: var(--muted); }
+.act-errors-table tr.act-error { cursor: pointer; }
+.act-errors-table tr.act-error.resolved { opacity: .6; }
+.act-errors-table td small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.act-error-title { overflow-wrap: anywhere; }
+.act-errors-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.act-logs-table td { vertical-align: top; }
+.act-logs-table .nowrap { white-space: nowrap; }
+.act-log-msg, .act-logs-table summary { overflow-wrap: anywhere; font-size: 12.5px; }
+.act-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; max-height: 320px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 6px 0 0; }
+.act-error-dialog { width: min(760px, calc(100vw - 32px)); }
+.team-live { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.team-live small { font-size: 11.5px; }
+.live-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.live-state.on { color: var(--text); font-weight: 650; }
+.live-state.on .dot-online { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.team-activity-dialog { width: min(640px, calc(100vw - 32px)); }
+.team-activity-list { max-height: min(52vh, 520px); overflow: auto; }
+.today-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.today-tile { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.today-tile strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.today-tile span { font-size: 11.5px; }
+@media (max-width: 640px) {
+  .today-tiles { grid-template-columns: repeat(2, 1fr); }
+  .act-steps-all .act-step { flex-wrap: wrap; }
+  .act-step small { margin-left: 0; }
+}

@@ -2,15 +2,22 @@
 // Team page (inbox-only dealerships): the owner, managers and agents with their departments and stores.
 // Add a person with a temporary password (shown once) or an e-mail invite; edit, new password, resend invite,
 // turn off, remove. Also the store's departments. CRM dealers manage their staff in AutoPulse CRM (tab hidden).
+import { actionText, sessionBlocks } from "./activity.js";
+
 let ctx = null;
 let data = null;
 let editing = null; // the person being edited, or null when adding
+let live = new Map(); // person id → { online, lastActiveAt, device, today } (owner, managers, AutoPulse)
+let liveTimer = null;
 
 const ROLE_LABEL = { owner: "Owner", manager: "Manager", agent: "Agent" };
 
 export function initTeam(deps) {
   ctx = deps;
   const { $ } = ctx;
+  // The last column shows who is online and what they did today.
+  const lastTh = document.querySelector(".team-table thead th:nth-child(6)");
+  if (lastTh && /sign-in/i.test(lastTh.textContent)) lastTh.textContent = "Activity";
   $("team-add-btn")?.addEventListener("click", () => openMember(null));
   $("member-cancel")?.addEventListener("click", () => $("member-dialog").close());
   $("member-form")?.addEventListener("submit", saveMember);
@@ -336,7 +343,68 @@ export async function loadTeam() {
   paintTeam();
   paintDepartments();
   loadRoles();
+  loadLive();
 }
+
+/**
+ * Who is online and what they did today (owner, managers and AutoPulse only). Refreshed every 30 s while the
+ * Team page is open.
+ */
+async function loadLive() {
+  if (!data?.you?.canManage) { live = new Map(); return; }
+  try {
+    const r = await ctx.api("/api/team/activity");
+    live = new Map(r.people.map((p) => [String(p.id), p]));
+    paintTeam();
+  } catch {
+    /* the columns fall back to the last sign-in */
+  }
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => { if (ctx.state?.view === "staff" && !document.hidden) loadLive(); else liveTimer = null; }, 30_000);
+}
+
+/** The Activity cell: "● Online now" or "Active 5 min ago", and today's counts. */
+function activityCell(m) {
+  const { h } = ctx;
+  const s = live.get(String(m.id));
+  if (!s) return h("td", { class: "muted", text: ago(m.lastLoginAt) });
+  const t = s.today || {};
+  const bits = [t.replies ? `${t.replies} repl${t.replies === 1 ? "y" : "ies"}` : "", t.handling ? `${t.handling} chat${t.handling === 1 ? "" : "s"} open` : "", t.leads ? `${t.leads} lead${t.leads === 1 ? "" : "s"}` : "", t.appointments ? `${t.appointments} visit${t.appointments === 1 ? "" : "s"}` : ""].filter(Boolean);
+  return h("td", { class: "team-live" },
+    h("span", { class: `live-state ${s.online ? "on" : ""}`, "data-tip": s.device ? `Last on ${s.device}` : "" },
+      h("span", { class: "dot-online", "aria-hidden": "true" }), s.online ? "Online now" : s.lastActiveAt ? `Active ${ago(s.lastActiveAt).toLowerCase()}` : "Never signed in"),
+    h("small", { class: "muted", text: bits.length ? `Today: ${bits.join(" · ")}` : "Nothing today yet" }),
+    h("button", { type: "button", class: "link-btn", text: "Activity", onclick: () => openActivity(m) }));
+}
+
+/** A person's steps, grouped into visits (sign-in → screens → actions). */
+async function openActivity(m, before = 0) {
+  const { h, api, toast } = ctx;
+  let r;
+  try {
+    r = await api(`/api/team/${encodeURIComponent(m.id)}/activity${before ? `?before=${before}` : ""}`);
+  } catch (error) {
+    toast(error.message, "error");
+    return;
+  }
+  let dlg = document.getElementById("team-activity-dialog");
+  if (!dlg) { dlg = h("dialog", { id: "team-activity-dialog", class: "dialog team-activity-dialog" }); document.body.append(dlg); }
+  const s = r.status || {};
+  const t = s.today || {};
+  dlg.replaceChildren(h("div", { class: "stack" },
+    h("div", { class: "panel-head-row" },
+      h("h3", { text: `${m.name}: activity` }),
+      h("span", { class: `live-state ${s.online ? "on" : ""}` }, h("span", { class: "dot-online", "aria-hidden": "true" }), s.online ? "Online now" : s.lastActiveAt ? `Active ${ago(s.lastActiveAt).toLowerCase()}` : "Never signed in")),
+    h("div", { class: "today-tiles" },
+      ...[["Replies today", t.replies], ["Chats open", t.handling], ["Leads today", t.leads], ["Visits booked", t.appointments]].map(([label, n]) => h("div", { class: "today-tile" }, h("strong", { text: String(n || 0) }), h("span", { class: "muted", text: label })))),
+    h("p", { class: "hint", text: "Screens opened and actions taken, newest first, grouped by visit. Kept 90 days. Message text is never recorded." }),
+    h("div", { class: "team-activity-list" }, ...sessionBlocks(h, r.events, actionText)),
+    h("div", { class: "dialog-actions" },
+      r.events.length >= 100 ? h("button", { type: "button", class: "btn", text: "Older", onclick: () => openActivity(m, r.events[r.events.length - 1].at) }) : null,
+      h("button", { type: "button", class: "btn btn-primary", text: "Close", onclick: () => dlg.close() }))));
+  if (!dlg.open) dlg.showModal();
+}
+
 
 /** On a CRM dealer's team: someone from AutoPulse CRM (only Connect role / departments / on-off set here). */
 const fromCrm = (m) => Boolean(data?.crm && m && m.source !== "connect");
@@ -399,7 +467,7 @@ function paintTeam() {
       h("td", {}, m.role === "owner" ? h("span", { class: "muted", text: "All" }) : chips(m.departments.map(deptLabel))),
       h("td", {}, m.role === "owner" ? h("span", { class: "muted", text: "All" }) : chips((m.stores || []).map(storeName))),
       h("td", {}, h("span", { class: `tag ${tone}`, text: status })),
-      h("td", { class: "muted", text: ago(m.lastLoginAt) }),
+      activityCell(m),
       h("td", {}, h("div", { class: "row-acts" }, ...acts)));
   }));
 }
