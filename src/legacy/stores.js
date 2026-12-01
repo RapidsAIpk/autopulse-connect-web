@@ -83,7 +83,7 @@ export async function loadStores() {
   body.replaceChildren(...(data.items.length ? data.items.map((s) => h("tr", {},
     h("td", {}, h("strong", { text: s.name || "—" }), controlBadges(s)),
     h("td", { class: "muted", text: s.website || "—" }),
-    h("td", {}, h("span", { class: `source-tag ${TYPE_CLASS[s.type] || ""}`, text: s.kindLabel, "data-tip": TYPE_TIP[s.type] || "" }),
+    h("td", {}, h("span", { class: `source-tag ${TYPE_CLASS[s.type] || ""}`, text: s.kindLabel, "data-tip": s.crmDisconnected ? "An AutoPulse CRM dealer that also uses Connect. Disconnected from the CRM: its team signs in with a Connect password." : TYPE_TIP[s.type] || "" }),
       s.test ? h("span", { class: "source-tag src-demo type-test", text: "Test", "data-tip": "A store for testing. Real dealers never get its e-mails. It can't be deleted." }) : null,
       s.crmDisconnected ? h("span", { class: "source-tag type-disconnected", text: "Disconnected from CRM", "data-tip": "Still an AutoPulse CRM dealer, but its team and passwords are managed in Connect. Its people sign in with a Connect password." }) : null),
     h("td", { text: s.contactName || "—" }),

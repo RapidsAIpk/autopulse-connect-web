@@ -2177,3 +2177,6 @@ a.chip-menu-item { text-decoration: none; }
 .chip-menu-item.is-info:hover { background: none; }
 /* Stores list: a CRM dealer disconnected from AutoPulse CRM (team and passwords managed in Connect). */
 .type-disconnected { margin-left: 6px; background: var(--panel-2); color: var(--muted); border: 1px dashed var(--line-2, var(--line)); }
+/* Dealers table: the Type column wraps so extra tags (Test, Disconnected from CRM) are never cut off. */
+#view-stores #stores-body td:nth-child(3) { white-space: normal; overflow: visible; text-overflow: clip; }
+#view-stores #stores-body td:nth-child(3) .source-tag { margin: 2px 3px; }
