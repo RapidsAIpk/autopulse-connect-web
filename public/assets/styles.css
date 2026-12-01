@@ -2144,3 +2144,21 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 .linked-chip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
 .hd-row2 .t-activity { flex-basis: 100%; }
 .hd-row2 .linked-chats[hidden] + .t-activity, .hd-row2 .linked-chats:not(:has(*)) + .t-activity { flex-basis: auto; }
+
+/* Same customer / other dealerships: one small button each; the chats and leads open in a menu below it. */
+.chip-wrap { position: relative; display: inline-flex; }
+.chip-group { gap: 4px; padding: 0 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 600; }
+.chip-group:hover, .chip-group[aria-expanded="true"] { border-color: var(--accent, #2f8cff); }
+.chip-group.cross-chip { border-style: dashed; border-color: var(--warn, #b45309); color: var(--warn, #b45309); background: var(--warn-soft, #fff4e5); }
+.chip-caret { font-size: 9px; opacity: .7; }
+.chip-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; min-width: 240px; max-width: 340px; padding: 4px;
+  display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .18); }
+.chip-menu[hidden] { display: none; }
+.chip-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.chip-menu-item:hover, .chip-menu-item:focus-visible { background: var(--panel-2); }
+.chip-menu-item .ico { width: 16px; height: 16px; flex: none; }
+.cmi-lead { width: 16px; flex: none; text-align: center; color: var(--warn, #b45309); }
+.cmi-text { display: grid; min-width: 0; }
+.cmi-text strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmi-text small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-row2, .thread-head { overflow: visible; }

@@ -1374,24 +1374,68 @@ function loadElsewhere(contact) {
     .catch(() => elsewhereByKey.delete(phone));
 }
 
-function crossStoreChip(c, e) {
-  const tip = "Same person (same phone or e-mail) at another dealership";
-  if (e.kind === "chat") {
-    const channel = channelOf(e.chatKey) === "twilio" ? "whatsapp" : channelOf(e.chatKey);
-    return h("button", {
-      type: "button",
-      class: `chan-banner ${channel} linked-chip cross-chip`,
-      title: `${tip}: open their ${LINKED_LABEL[channel] || ""} chat at ${e.storeName} (switches the store you are viewing)`,
-      onclick: () => openChatInStore(e.switchId, e.chatKey),
-    }, h("span", { class: "cross-ico", "aria-hidden": "true", text: "⇄" }), ico(channel), h("span", { text: `${e.storeName} · ${LINKED_LABEL[channel] || "Chat"}` }));
-  }
-  const status = e.status && e.status !== "Lead" ? ` · ${e.status}` : "";
-  return h("button", {
-    type: "button",
-    class: "linked-chip cross-chip lead",
-    title: `${tip}: ${e.source === "crm" ? "a lead in the AutoPulse CRM" : "a lead"} at ${e.storeName}. Click for the details.`,
-    onclick: () => openLead(c),
-  }, h("span", { class: "cross-ico", "aria-hidden": "true", text: "⇄" }), h("span", { text: `${e.storeName} · ${e.source === "crm" ? "CRM lead" : "Lead"}${status}` }));
+const chatChannel = (key) => (channelOf(key) === "twilio" ? "whatsapp" : channelOf(key));
+const shortDate = (at) => (at ? new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
+
+function closeChipMenus(except = null) {
+  for (const m of document.querySelectorAll(".chip-menu:not([hidden])")) if (m !== except) m.hidden = true;
+}
+document.addEventListener("click", () => closeChipMenus());
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeChipMenus(); });
+
+/**
+ * One small button for a group ("Same customer · 2", "Other dealerships · 3") that opens a menu of its items, so the
+ * header stays tidy however many chats there are. items: { icon, text, sub, title, onclick }.
+ */
+function chipGroup({ label, count, cls = "", title, items }) {
+  const menu = h("div", { class: "chip-menu", role: "menu", hidden: true },
+    ...items.map((it) => h("button", {
+      type: "button", class: "chip-menu-item", role: "menuitem", title: it.title || "",
+      onclick: (e) => { e.stopPropagation(); menu.hidden = true; it.onclick(); },
+    }, it.icon || null, h("span", { class: "cmi-text" }, h("strong", { text: it.text }), it.sub ? h("small", { text: it.sub }) : null))));
+  const btn = h("button", {
+    type: "button", class: `linked-chip chip-group ${cls}`, title, "aria-haspopup": "menu",
+    onclick: (e) => { e.stopPropagation(); const open = menu.hidden; closeChipMenus(menu); menu.hidden = !open; },
+  }, h("span", { text: `${label} · ${count}` }), h("span", { class: "chip-caret", "aria-hidden": "true", text: "▾" }));
+  return h("span", { class: "chip-wrap" }, btn, menu);
+}
+
+/** The same customer's other chats at THIS dealership. */
+function sameCustomerItems(list) {
+  return list.map((l) => {
+    const channel = chatChannel(l.key);
+    const number = ["whatsapp", "sms"].includes(channel) ? formatPhone(String(l.key).split("@")[0]) : "";
+    return {
+      icon: ico(channel),
+      text: `${LINKED_LABEL[channel] || "Chat"}${number ? ` · ${number}` : ""}`,
+      sub: [l.name, l.lastMessageAt ? `last message ${shortDate(l.lastMessageAt)}` : ""].filter(Boolean).join(" · "),
+      title: `Open their ${LINKED_LABEL[channel] || "other"} chat`,
+      onclick: () => openContact(l.key),
+    };
+  });
+}
+
+/** AutoPulse super admins: the same person at OTHER dealerships (chats open there; leads show their details). */
+function otherStoreItems(c, cross) {
+  return cross.map((e) => {
+    if (e.kind === "chat") {
+      const channel = chatChannel(e.chatKey);
+      return {
+        icon: ico(channel),
+        text: e.storeName,
+        sub: [`${LINKED_LABEL[channel] || "Chat"} chat`, e.name, e.at ? `last message ${shortDate(e.at)}` : ""].filter(Boolean).join(" · "),
+        title: `Open their chat at ${e.storeName} (switches the store you are viewing)`,
+        onclick: () => openChatInStore(e.switchId, e.chatKey),
+      };
+    }
+    return {
+      icon: h("span", { class: "cmi-lead", "aria-hidden": "true", text: "★" }),
+      text: e.storeName,
+      sub: [e.source === "crm" ? "CRM lead" : "Lead", e.name, e.status && e.status !== "Lead" ? e.status : ""].filter(Boolean).join(" · "),
+      title: `${e.source === "crm" ? "A lead in the AutoPulse CRM" : "A lead"} at ${e.storeName}: click for the details`,
+      onclick: () => openLead(c),
+    };
+  });
 }
 
 function renderLinkedChats(c) {
@@ -1401,17 +1445,10 @@ function renderLinkedChats(c) {
   const list = c.isGroup || c.isBroadcast ? [] : linkedChatsByKey.get(c.phone) || [];
   const cross = c.isGroup || c.isBroadcast || !isSuperAdmin() ? [] : elsewhereByKey.get(c.phone) || [];
   box.hidden = !list.length && !cross.length;
-  box.replaceChildren(...cross.map((e) => crossStoreChip(c, e)), ...list.map((l) => {
-    const channel = channelOf(l.key) === "twilio" ? "whatsapp" : channelOf(l.key);
-    const number = ["whatsapp", "sms"].includes(channel) ? formatPhone(String(l.key).split("@")[0]) : "";
-    const label = [LINKED_LABEL[channel] || "Chat", number || l.name].filter(Boolean).join(" · ");
-    return h("button", {
-      type: "button",
-      class: `chan-banner ${channel} linked-chip`,
-      title: `Same customer: open their ${LINKED_LABEL[channel] || "other"} chat${l.lastMessageAt ? ` (last message ${new Date(l.lastMessageAt).toLocaleString()})` : ""}`,
-      onclick: () => openContact(l.key),
-    }, ico(channel), h("span", { text: label }));
-  }));
+  box.replaceChildren(...[
+    list.length ? chipGroup({ label: "🔗 Same customer", count: list.length, title: "The same customer's other chats here (same e-mail or phone)", items: sameCustomerItems(list) }) : null,
+    cross.length ? chipGroup({ label: "⇄ Other dealerships", count: cross.length, cls: "cross-chip", title: "The same person (same phone or e-mail) at other dealerships", items: otherStoreItems(c, cross) }) : null,
+  ].filter(Boolean));
 }
 
 function renderThreadHeader() {
