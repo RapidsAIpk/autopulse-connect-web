@@ -75,6 +75,8 @@ for (const file of readdirSync(path.join(OLD, "assets"))) {
 }
 // The backend's customer page (/customer/<phone>) loads only pages.css, so its layout fixes are appended to it.
 appendFileSync(path.join(PUBLIC_ASSETS, "pages.css"), readFileSync(path.resolve(here, "pages-customer.css"), "utf8"));
+// The public car page (/cars/<site>/<VIN>) is also rendered by the backend; its product-page layout goes into car-page.css.
+appendFileSync(path.join(PUBLIC_ASSETS, "car-page.css"), readFileSync(path.resolve(here, "car-page-layout.css"), "utf8"));
 console.log(`static assets copied unchanged: ${copied}`);
 
 let swaps = 0;
@@ -100,6 +102,14 @@ for (const file of MODULES) {
     src = src
       .replace('text: "No stores match these filters."', 'text: "No dealers match these filters."')
       .replace('of ${data.total} stores` : "No stores"', 'of ${data.total} dealers` : "No dealers"');
+  }
+  // Conversation view → Details → Page: an "Open page" button (same URL, new tab) instead
+  // of a bare link. Styled in src/app/(app)/dashboard-square.css (.rc-page).
+  if (file === "leads.js") {
+    src = src.replace(
+      '["Page", chat.pageUrl, { type: "url", wide: true }]',
+      '["Page", chat.pageUrl ? h("span", { class: "rc-val-row rc-page" }, h("a", { class: "btn btn-sm rc-act rc-page-btn", href: /^https?:/i.test(chat.pageUrl) ? chat.pageUrl : `https://${chat.pageUrl}`, target: "_blank", rel: "noopener noreferrer" }, "🔗 Open page")) : chat.pageUrl, { wide: true }]',
+    );
   }
   const fetches = (src.match(/\bfetch\(/g) || []).length;
   src = src.replace(/\bfetch\(/g, "legacyFetch(");

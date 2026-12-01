@@ -732,7 +732,7 @@ async function viewTranscript(phone) {
         stat("Messages", chat.messages), stat("Session", duration(chat.sessionSeconds)),
         chat.channel === "website" ? stat("Car found", chat.carFound ? "Yes" : "No") : null, stat("Last message", day(chat.lastAt)),
       ].filter(Boolean)),
-      recordSection("Details", [["Zip", chat.zip], ["Country", chat.country], ["Clicks", clickSummary(chat.clicks)], ["Page", chat.pageUrl, { type: "url", wide: true }]]),
+      recordSection("Details", [["Zip", chat.zip], ["Country", chat.country], ["Clicks", clickSummary(chat.clicks)], ["Page", chat.pageUrl ? h("span", { class: "rc-val-row rc-page" }, h("a", { class: "btn btn-sm rc-act rc-page-btn", href: /^https?:/i.test(chat.pageUrl) ? chat.pageUrl : `https://${chat.pageUrl}`, target: "_blank", rel: "noopener noreferrer" }, "🔗 Open page")) : chat.pageUrl, { wide: true }]]),
       recordSection("Conversation", [], h("div", { class: "transcript" }, ...messages.map((m) => h("div", { class: `transcript-row ${m.direction === "in" ? "in" : "out"}${m.sender === "system" ? " system" : ""}` },
         h("div", { class: "transcript-meta" }, h("strong", { text: who(m) }), h("span", { class: "muted", text: dateTime(m.createdAt) })),
         h("div", { class: "transcript-body", text: m.type === "text" ? m.body : /^event:/.test(m.type || "") ? String(m.body || "").replace(/^\[event:[^\]]*\]\s*/, "") : `[${m.type}] ${m.body || ""}` }))))),

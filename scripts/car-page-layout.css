@@ -1,0 +1,55 @@
+
+/* ---- Added by autopulse-connect-web (scripts/car-page-layout.css, appended by scripts/port-legacy.mjs) ----
+   Public car page (/cars/<site>/<VIN>), product-page layout: 90% of the window wide, photos on the left; name,
+   price, share buttons, contact buttons and details on the right; features and similar cars full width below.
+   Only cars with photos (main.car:has(.gallery)); the "no longer available" page and the explore page keep their
+   layout. Same content, links and buttons. One column on narrow screens. */
+@media (min-width: 900px) {
+  main.car:has(> .gallery) {
+    width: 90%;
+    max-width: none;
+    padding: 24px 0 8px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas:
+      "dealer  dealer"
+      "gallery headline"
+      "gallery share"
+      "gallery actions"
+      "gallery specs"
+      "gallery ."
+      "features features"
+      "similar similar"
+      "footer  footer";
+    column-gap: 28px;
+    row-gap: 16px;
+    align-items: start;
+  }
+  main.car:has(> .gallery) > .dealer-bar { grid-area: dealer; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  main.car:has(> .gallery) > .gallery { grid-area: gallery; position: sticky; top: 16px; }
+  main.car:has(> .gallery) > .headline { grid-area: headline; }
+  main.car:has(> .gallery) > .share { grid-area: share; }
+  main.car:has(> .gallery) > .actions { grid-area: actions; }
+  main.car:has(> .gallery) > .specs { grid-area: specs; }
+  main.car:has(> .gallery) > .features { grid-area: features; }
+  main.car:has(> .gallery) > .similar { grid-area: similar; }
+  main.car:has(> .gallery) > footer { grid-area: footer; }
+
+  main.car:has(> .gallery) .gallery-main { max-height: none; aspect-ratio: 4 / 3; }
+  main.car:has(> .gallery) .thumb img { width: 96px; height: 66px; }
+}
+
+/* Right column, shop style: title, then a big price; buttons full width, the main one first. */
+main.car:has(> .gallery) > .headline { flex-direction: column; align-items: stretch; gap: 14px; }
+main.car:has(> .gallery) > .headline h1 { font-size: 28px; }
+main.car:has(> .gallery) > .headline .price { text-align: left; padding-top: 12px; border-top: 1px solid var(--line); }
+main.car:has(> .gallery) > .headline .price strong { font-size: 32px; color: var(--accent); line-height: 1.1; }
+main.car:has(> .gallery) > .share { padding: 12px 16px; }
+main.car:has(> .gallery) > .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+main.car:has(> .gallery) > .actions .btn { padding: 13px 16px; }
+main.car:has(> .gallery) > .actions .btn.primary { grid-column: 1 / -1; font-size: 16px; }
+main.car:has(> .gallery) > .actions .btn:not(.primary):not(.wa):hover { border-color: var(--accent); color: var(--accent); }
+main.car:has(> .gallery) > .specs dl { gap: 0; }
+main.car:has(> .gallery) > .specs :is(dt, dd) { padding: 8px 0; border-bottom: 1px solid var(--line); }
+main.car:has(> .gallery) > .specs dd { font-weight: 600; text-align: right; }
+main.car:has(> .gallery) > .specs :is(dt, dd):nth-last-child(-n + 2) { border-bottom: 0; }
