@@ -7,6 +7,8 @@ const STORE_KEY = "autopulse.helpIcons";
 
 // ---------- 1. written tips for controls (by id, then by form field name) ----------
 const TIPS = {
+  "t-linked": "The same customer on other channels (they used the same e-mail or phone). Click a chip to open that chat.",
+  "customer-page-btn": "The customer's page: every phone and e-mail they used, all their chats, leads, appointments and a history of their visits.",
   "rail-toggle": "Show or hide the section names next to the icons.",
   "theme-btn": "Switch between dark and light colours.",
   "logout-btn": "Sign out of AutoPulse on this device.",

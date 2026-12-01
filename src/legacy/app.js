@@ -1270,6 +1270,30 @@ async function renameActiveContact() {
 
 const OLD_CHATBOT_TIP = "Copied from the dealer's old chatbot on their website. AutoPulse copies these chats here so no website visitor is missed. The old chatbot's AI answered on the website; replies can't be sent from here.";
 
+// The same customer's other chats (they share an e-mail or a phone): one chip per chat, click to open it.
+// Kept per chat, because live updates redraw the header from contact rows that don't carry them.
+const linkedChatsByKey = new Map();
+const LINKED_LABEL = { website: "Website chat", whatsapp: "WhatsApp", twilio: "WhatsApp", sms: "SMS", messenger: "Messenger", instagram: "Instagram" };
+
+function renderLinkedChats(c) {
+  const box = $("t-linked");
+  if (!box) return;
+  if (Array.isArray(c.linkedChats)) linkedChatsByKey.set(c.phone, c.linkedChats);
+  const list = c.isGroup || c.isBroadcast ? [] : linkedChatsByKey.get(c.phone) || [];
+  box.hidden = !list.length;
+  box.replaceChildren(...list.map((l) => {
+    const channel = channelOf(l.key) === "twilio" ? "whatsapp" : channelOf(l.key);
+    const number = ["whatsapp", "sms"].includes(channel) ? formatPhone(String(l.key).split("@")[0]) : "";
+    const label = [LINKED_LABEL[channel] || "Chat", number || l.name].filter(Boolean).join(" · ");
+    return h("button", {
+      type: "button",
+      class: `chan-banner ${channel} linked-chip`,
+      title: `Same customer: open their ${LINKED_LABEL[channel] || "other"} chat${l.lastMessageAt ? ` (last message ${new Date(l.lastMessageAt).toLocaleString()})` : ""}`,
+      onclick: () => openContact(l.key),
+    }, ico(channel), h("span", { text: label }));
+  }));
+}
+
 function renderThreadHeader() {
   const c = state.active;
   if (!c) return;
@@ -1303,6 +1327,7 @@ function renderThreadHeader() {
     pres.hidden = !el;
     pres.replaceChildren(...(el ? [el] : []));
   }
+  renderLinkedChats(c);
   const profile = $("t-profile");
   const actual = profileName(c);
   if (profile) {
