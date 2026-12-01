@@ -2241,3 +2241,8 @@ a.chip-menu-item { text-decoration: none; }
 #view-activity #audit-body tr td:nth-child(4) { text-align: center; }
 #view-activity #audit-body tr td:nth-child(5) { text-align: left; }
 #view-activity [data-act-tab="audit"] .table th { font-size: 12px; }
+
+/* Website chat: the page a visitor is on ("Page" line, title then link) and the contact-form choice (1 Dec 2026). */
+.msg.system.event.ev-page p { white-space: pre-line; overflow-wrap: anywhere; }
+.msg.system.event .ev-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.radio-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }

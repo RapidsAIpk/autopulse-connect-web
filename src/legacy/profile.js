@@ -394,6 +394,8 @@ function paintWidget(data) {
   form.primaryColor.value = w.primaryColor || "#2f80ed";
   form.secondaryColor.value = w.secondaryColor || "#0e1218";
   form.hoursEnabled.checked = Boolean(w.hoursEnabled);
+  // Contact form before chatting: required (default) or optional (visitors may skip it).
+  if (form.contactForm) form.contactForm.value = w.contactForm === "optional" ? "optional" : "required";
   $("widget-hours").replaceChildren(...WEEK.map(([day, label]) => {
     const d = w.hours?.[day] || { open: "09:00", close: "18:00", closed: false };
     return h("div", { class: "hours-row" },
@@ -423,6 +425,7 @@ function wireWidget() {
       botName: form.botName.value, welcome: form.welcome.value, closedMessage: form.closedMessage.value, position: form.position.value,
       whatsapp: form.whatsapp.value, messenger: form.messenger.value, instagram: form.instagram.value,
       primaryColor: form.primaryColor.value, secondaryColor: form.secondaryColor.value, hoursEnabled: form.hoursEnabled.checked, hours,
+      ...(form.contactForm ? { contactForm: form.contactForm.value === "optional" ? "optional" : "required" } : {}),
     };
     try {
       await api("/api/store-widget", { method: "POST", body });

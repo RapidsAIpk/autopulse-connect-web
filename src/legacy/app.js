@@ -2299,8 +2299,30 @@ const EVENT_KINDS = {
   booking: { icon: "📅", label: "Visit booked" },
   location: { icon: "⌖", label: "Location" },
   saved: { icon: "♥", label: "Saved car" },
+  page: { icon: "🔗", label: "Page" },
   ai: { icon: "⚡", label: "AI took over" },
 };
+
+/**
+ * An activity line's text with its web addresses as links (e.g. the page a website visitor is on). The link text
+ * shows the address itself, so the team always sees where it goes; only http(s) addresses become links.
+ */
+function eventBody(text) {
+  const parts = [];
+  const value = String(text || "");
+  const rx = /https?:\/\/[^\s<>"]+/g;
+  let last = 0;
+  for (let m = rx.exec(value); m; m = rx.exec(value)) {
+    if (m.index > last) parts.push(value.slice(last, m.index));
+    const url = m[0];
+    let label = url;
+    try { const u = new URL(url); label = `${u.host}${u.pathname === "/" ? "" : u.pathname}${u.search}`; } catch {}
+    parts.push(h("a", { href: url, target: "_blank", rel: "noopener noreferrer", class: "ev-link", title: url, text: label.length > 90 ? `${label.slice(0, 87)}…` : label }));
+    last = m.index + url.length;
+  }
+  if (last < value.length) parts.push(value.slice(last));
+  return parts;
+}
 
 /** Header labels: one per kind of widget activity, with a count; click to jump to the latest one in the chat. */
 function paintActivity() {
@@ -2361,7 +2383,7 @@ function renderMessages(scrollToEnd = false) {
       const ev = EVENT_KINDS[kind] || { icon: "•", label: "Activity" };
       box.append(h("div", { class: `msg system event ev-${kind}`, id: `msg-${m.id}` },
         h("span", { class: "ev-icon", text: ev.icon, "aria-hidden": "true" }),
-        h("p", {}, h("strong", { text: `${ev.label} · ` }), m.body),
+        h("p", {}, h("strong", { text: `${ev.label} · ` }), ...eventBody(m.body)),
         h("time", { text: clock(m.createdAt) })));
       continue;
     }
