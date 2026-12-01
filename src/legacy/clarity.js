@@ -188,6 +188,10 @@ function compactHeader() {
   for (const id of ["t-dept", "t-lead", "t-consent"]) { const el = document.getElementById(id); if (el) tags.append(el); }
   const activity = document.getElementById("t-activity");
   const row2 = h("div", { class: "hd-row2" }, tags);
+  // The same customer's other chats (and, for AutoPulse admins, other dealerships): on this line, where they can wrap,
+  // not in the one-line header above, which cuts off anything that does not fit.
+  const linked = document.getElementById("t-linked");
+  if (linked) row2.append(linked);
   if (activity) { activity.before(row2); row2.append(activity); } else head.append(row2);
   // Only touch attributes when they change: the observer below watches "hidden" and must not wake itself up.
   const close = () => { if (!menu.hidden) menu.hidden = true; if (more.getAttribute("aria-expanded") !== "false") more.setAttribute("aria-expanded", "false"); };
