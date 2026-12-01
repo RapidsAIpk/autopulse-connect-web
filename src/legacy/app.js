@@ -1565,6 +1565,7 @@ function renderThreadHeader() {
     profile.textContent = showActual ? `On ${CHANNEL_LABEL[shown]}: ${actual}` : "";
   }
   const pill = $("t-window");
+  pill.hidden = false;
   pill.onclick = null;
   pill.removeAttribute("title");
   pill.classList.remove("is-copy");
@@ -1577,6 +1578,8 @@ function renderThreadHeader() {
   } else if (isLiveWeb(c.phone)) {
     pill.textContent = c.windowOpen ? "Live now" : "Visitor left"; // the channel chip already says Website
     pill.className = `pill ${c.windowOpen ? "open" : "closed"}`;
+    // The visitor's presence ("On the website now" / "Last seen 20 min ago") is shown next to the name: one status only.
+    if (presenceOf(c)) pill.hidden = true;
   } else if (c.isBroadcast || isBroadcast(c.phone)) {
     pill.textContent = `${(c.members || []).length} people`;
     pill.className = "pill open";
@@ -2327,14 +2330,11 @@ function eventBody(text) {
 
 /** Header: one "User Activity" banner (website visitors' pages, steps and clicks: see useractivity.js). */
 function paintActivity() {
-  const old = $("t-activity");
-  if (old) { old.hidden = true; old.replaceChildren(); } // the old activity chips row
-  // A full-width last row of the chat header (its second row is shared with other controls).
-  const head = document.querySelector("#thread .thread-head");
-  if (!head) return;
-  let strip = document.getElementById("ua-strip");
-  if (!strip) { strip = h("div", { id: "ua-strip", class: "ua-strip", hidden: true }); head.append(strip); }
-  paintUserActivityBanner(strip, state.active, state.messages);
+  // A small button at the right end of the header's second row, next to Hand off.
+  const box = $("t-activity");
+  if (!box) return;
+  box.classList.add("ua-host");
+  paintUserActivityBanner(box, state.active, state.messages);
 }
 
 function renderMessages(scrollToEnd = false) {

@@ -84,33 +84,16 @@ function richText(text) {
 const carName = (v) => (v ? [v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") : "");
 
 /**
- * The header banner for the open chat. messages = the chat's messages (its activity lines give the summary).
- * Website chats always get it; other chats only when they have activity lines.
+ * The header button for the open chat ("User Activity", next to Hand off). Website chats always get it; other chats
+ * only when they have activity lines. The status (online / last seen) is already shown next to the visitor's name.
  */
 export function paintUserActivityBanner(box, contact, messages) {
   const { h } = ctx;
   const events = (messages || []).filter((m) => m.sender === "system" && String(m.type || "").startsWith("event:"));
-  const website = isWebsiteChat(contact);
-  box.hidden = !website && !events.length;
+  box.hidden = !isWebsiteChat(contact) && !events.length;
   if (box.hidden) { box.replaceChildren(); return; }
-  const count = (kind) => events.filter((m) => m.type === `event:${kind}`).length;
-  const bits = [];
-  const presence = contact?.presence;
-  if (presence?.lastSeenAt && Date.now() - presence.lastSeenAt < 90_000) bits.push(presence.chatOpen ? "Online · chat open" : "Online now");
-  else if (presence?.lastSeenAt) bits.push(`Last seen ${ago(presence.lastSeenAt)}`);
-  const pages = count("page");
-  if (pages) bits.push(`${pages} page${pages === 1 ? "" : "s"} while chatting`);
-  const visits = count("visit");
-  if (visits) bits.push(`${visits + 1} visits`);
-  for (const kind of ["inquiry", "saved", "booking", "callback", "lead", "human"]) {
-    const n = count(kind);
-    if (n) bits.push(n > 1 ? `${KINDS[kind].label} ×${n}` : KINDS[kind].label);
-  }
-  box.replaceChildren(h("button", { type: "button", class: "ua-banner", onclick: () => openUserActivity(contact), "data-tip": "Every page this visitor visited and everything they did, with date and time" },
-    h("span", { class: "ua-banner-icon", "aria-hidden": "true", text: "📊" }),
-    h("strong", { text: "User Activity" }),
-    bits.length ? h("span", { class: "ua-banner-sum", text: bits.join(" · ") }) : h("span", { class: "ua-banner-sum", text: "Pages visited, clicks and steps" }),
-    h("span", { class: "ua-banner-go", "aria-hidden": "true", text: "›" })));
+  box.replaceChildren(h("button", { type: "button", class: "btn btn-sm ua-btn", onclick: () => openUserActivity(contact), "data-tip": "Pages and cars this visitor viewed and everything they did, with date and time" },
+    h("span", { "aria-hidden": "true", text: "📊" }), "User Activity"));
 }
 
 /** Everything in one list, newest first: activity lines, visits starting and every page viewed. */
