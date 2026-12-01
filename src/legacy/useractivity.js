@@ -88,12 +88,19 @@ const carName = (v) => (v ? [v.year, v.make, v.model, v.trim].filter(Boolean).jo
  * only when they have activity lines. The status (online / last seen) is already shown next to the visitor's name.
  */
 export function paintUserActivityBanner(box, contact, messages) {
+  const btn = userActivityButton(contact, messages);
+  box.hidden = !btn;
+  box.replaceChildren(...(btn ? [btn] : []));
+}
+
+/** The "User Activity" button for a chat, or null when it has nothing to show. */
+export function userActivityButton(contact, messages) {
+  if (!ctx || !contact) return null;
   const { h } = ctx;
   const events = (messages || []).filter((m) => m.sender === "system" && String(m.type || "").startsWith("event:"));
-  box.hidden = !isWebsiteChat(contact) && !events.length;
-  if (box.hidden) { box.replaceChildren(); return; }
-  box.replaceChildren(h("button", { type: "button", class: "btn btn-sm ua-btn", onclick: () => openUserActivity(contact), "data-tip": "Pages and cars this visitor viewed and everything they did, with date and time" },
-    h("span", { "aria-hidden": "true", text: "📊" }), "User Activity"));
+  if (!isWebsiteChat(contact) && !events.length) return null;
+  return h("button", { type: "button", class: "btn btn-sm ua-btn", onclick: () => openUserActivity(contact), "data-tip": "Pages and cars this visitor viewed and everything they did, with date and time" },
+    h("span", { "aria-hidden": "true", text: "📊" }), "User Activity");
 }
 
 /** Everything in one list, newest first: activity lines, visits starting and every page viewed. */
