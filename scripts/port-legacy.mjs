@@ -7,7 +7,7 @@
 //      import "./x.js?v=N"     → import "./x.js"       (bundler-friendly specifiers)
 //
 // Re-run after any change in the old app:  node scripts/port-legacy.mjs
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,6 +73,8 @@ for (const file of readdirSync(path.join(OLD, "assets"))) {
   copyFileSync(path.join(OLD, "assets", file), path.join(PUBLIC_ASSETS, file));
   copied++;
 }
+// The backend's customer page (/customer/<phone>) loads only pages.css, so its layout fixes are appended to it.
+appendFileSync(path.join(PUBLIC_ASSETS, "pages.css"), readFileSync(path.resolve(here, "pages-customer.css"), "utf8"));
 console.log(`static assets copied unchanged: ${copied}`);
 
 let swaps = 0;

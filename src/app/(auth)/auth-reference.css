@@ -91,9 +91,23 @@ html.auth-dark body.login-page {
     box-shadow: 0 0 0 3px rgba(127, 178, 255, 0.25);
   }
   & .login-card input::placeholder { color: #7d86ab; font-weight: 400; letter-spacing: normal; }
-  & .login-card input:-webkit-autofill {
+  /* Browser autofill (saved e-mail / password): Chrome paints its own light background, which can't be overridden
+     directly, so it is covered with an inset shadow in the card's dark colour and the text is kept white. Written
+     with the same :not() chain as the input rule above (and for hover / focus) so it wins over that rule's
+     box-shadow: none and the focus ring; on focus the ring is drawn on top. The long transition stops the light
+     background from flashing in. */
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill),
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill):hover {
     -webkit-text-fill-color: var(--ap-ink);
-    box-shadow: 0 0 0 100px #03061f inset;
+    caret-color: var(--ap-ink);
+    box-shadow: 0 0 0 1000px #03061f inset;
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill):focus {
+    -webkit-text-fill-color: var(--ap-ink);
+    caret-color: var(--ap-ink);
+    box-shadow: 0 0 0 1000px #03061f inset, 0 0 0 3px rgba(127, 178, 255, 0.25);
+    transition: background-color 600000s 0s, color 600000s 0s;
   }
   & .login-card .code-input { height: 52px; }
   & .password-wrap > input { padding-right: 48px; }
