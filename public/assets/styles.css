@@ -2171,3 +2171,7 @@ a.chip-menu-item { text-decoration: none; }
 .cmi-text { flex: 1 1 auto; }
 .cmi-new-tab { flex: none; font-size: 12px; color: var(--muted); }
 .cmi-lead.crm { color: var(--accent, #2f8cff); }
+
+/* Other dealerships menu: an item that can't be opened in Connect (shown for information only). */
+.chip-menu-item.is-info { cursor: default; opacity: .75; }
+.chip-menu-item.is-info:hover { background: none; }

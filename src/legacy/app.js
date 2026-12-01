@@ -1397,6 +1397,8 @@ function chipGroup({ label, count, cls = "", title, items = [], sections = null 
         onclick: (e) => { e.stopPropagation(); menu.hidden = true; },
       }, ...body, h("span", { class: "cmi-new-tab", "aria-hidden": "true", text: "↗" }));
     }
+    // Nothing to open (e.g. a CRM dealer that is not a store in Connect): shown for information only.
+    if (!it.onclick) return h("div", { class: "chip-menu-item is-info", title: it.title || "", onclick: (e) => e.stopPropagation() }, ...body);
     return h("button", {
       type: "button", class: "chip-menu-item", role: "menuitem", title: it.title || "",
       onclick: (e) => { e.stopPropagation(); menu.hidden = true; it.onclick(); },
@@ -1469,10 +1471,20 @@ function otherStoreSections(c, cross) {
     title: `A lead in the AutoPulse CRM at ${e.storeName}: opens that dealership's inbox in a new tab, searched for this number`,
     href: otherStoreHref(e.storeId, "inbox", "search", String(e.phone || number).replace(/\D/g, "").slice(-10) || number),
   }));
+  // Only dealerships in the store menu can be opened in Connect. Others (e.g. CRM dealers not set up in Connect) are
+  // listed for information, without a link that would only end in an error.
+  const inMenu = (switchId) => (state.dealerships || []).some((d) => String(d.id) === String(switchId));
+  const openable = (items, source) => items.map((it, i) => (inMenu(source[i].switchId) ? it : {
+    ...it,
+    href: "",
+    sub: [it.sub, "not open in Connect"].filter(Boolean).join(" · "),
+    title: `${source[i].storeName} is not a store you can open in Connect`,
+  }));
+  const pick = (test) => cross.filter(test);
   return [
-    { title: "Chats", items: chats },
-    { title: "Connect leads", items: connect },
-    { title: "CRM leads", items: crm },
+    { title: "Chats", items: openable(chats, pick((e) => e.kind === "chat")) },
+    { title: "Connect leads", items: openable(connect, pick((e) => e.kind === "lead" && e.source === "connect")) },
+    { title: "CRM leads", items: openable(crm, pick((e) => e.kind === "lead" && e.source === "crm")) },
   ];
 }
 
