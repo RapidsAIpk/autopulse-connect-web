@@ -18,7 +18,7 @@ import { initPopups, loadPopups } from "./popups.js";
 import { initVisitors, loadTrackingPanel, loadVisitorsView } from "./visitors.js";
 import { initDashCharts } from "./dashcharts.js";
 import { initFacebookPage, loadFacebookPage } from "./fbpage.js";
-import { clearLeadsBadge, initLeads, loadAdfSetting, loadAppointmentsView, loadConversationsView, loadDashboardView, loadLeadsView, loadVehiclesView, onRecordEvent, syncChatActions } from "./leads.js";
+import { clearLeadsBadge, initLeads, loadAdfSetting, loadAppointmentsView, loadConversationsView, loadDashboardView, loadLeadsView, loadVehiclesView, onRecordEvent, openAppointmentRecord, openLeadRecord, syncChatActions } from "./leads.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1387,12 +1387,27 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeChipM
  * One small button for a group ("Same customer · 2", "Other dealerships · 3") that opens a menu of its items, so the
  * header stays tidy however many chats there are. items: { icon, text, sub, title, onclick }.
  */
-function chipGroup({ label, count, cls = "", title, items }) {
-  const menu = h("div", { class: "chip-menu", role: "menu", hidden: true },
-    ...items.map((it) => h("button", {
+function chipGroup({ label, count, cls = "", title, items = [], sections = null }) {
+  // An item opens in this tab (onclick) or, with href, in a new tab (another dealership keeps this tab as it is).
+  const item = (it) => {
+    const body = [it.icon || null, h("span", { class: "cmi-text" }, h("strong", { text: it.text }), it.sub ? h("small", { text: it.sub }) : null)];
+    if (it.href) {
+      return h("a", {
+        class: "chip-menu-item", role: "menuitem", href: it.href, target: "_blank", rel: "noopener", title: it.title || "",
+        onclick: (e) => { e.stopPropagation(); menu.hidden = true; },
+      }, ...body, h("span", { class: "cmi-new-tab", "aria-hidden": "true", text: "↗" }));
+    }
+    return h("button", {
       type: "button", class: "chip-menu-item", role: "menuitem", title: it.title || "",
       onclick: (e) => { e.stopPropagation(); menu.hidden = true; it.onclick(); },
-    }, it.icon || null, h("span", { class: "cmi-text" }, h("strong", { text: it.text }), it.sub ? h("small", { text: it.sub }) : null))));
+    }, ...body);
+  };
+  const groups = sections || [{ title: "", items }];
+  const menu = h("div", { class: "chip-menu", role: "menu", hidden: true },
+    ...groups.filter((g) => g.items.length).flatMap((g) => [
+      g.title ? h("div", { class: "chip-menu-head", text: `${g.title} · ${g.items.length}` }) : null,
+      ...g.items.map(item),
+    ]).filter(Boolean));
   const btn = h("button", {
     type: "button", class: `linked-chip chip-group ${cls}`, title, "aria-haspopup": "menu",
     onclick: (e) => { e.stopPropagation(); const open = menu.hidden; closeChipMenus(menu); menu.hidden = !open; },
@@ -1415,27 +1430,50 @@ function sameCustomerItems(list) {
   });
 }
 
-/** AutoPulse super admins: the same person at OTHER dealerships (chats open there; leads show their details). */
-function otherStoreItems(c, cross) {
-  return cross.map((e) => {
-    if (e.kind === "chat") {
-      const channel = chatChannel(e.chatKey);
-      return {
-        icon: ico(channel),
-        text: e.storeName,
-        sub: [`${LINKED_LABEL[channel] || "Chat"} chat`, e.name, e.at ? `last message ${shortDate(e.at)}` : ""].filter(Boolean).join(" · "),
-        title: `Open their chat at ${e.storeName} (switches the store you are viewing)`,
-        onclick: () => openChatInStore(e.switchId, e.chatKey),
-      };
-    }
-    return {
-      icon: h("span", { class: "cmi-lead", "aria-hidden": "true", text: "★" }),
-      text: e.storeName,
-      sub: [e.source === "crm" ? "CRM lead" : "Lead", e.name, e.status && e.status !== "Lead" ? e.status : ""].filter(Boolean).join(" · "),
-      title: `${e.source === "crm" ? "A lead in the AutoPulse CRM" : "A lead"} at ${e.storeName}: click for the details`,
-      onclick: () => openLead(c),
-    };
-  });
+/** A link that opens another dealership in a NEW tab (its own session), straight on a chat / lead / search. */
+function otherStoreHref(storeId, view, what, value) {
+  return `/admin#open-store=${encodeURIComponent(storeId)}&view=${view}&${what}=${encodeURIComponent(String(value))}`;
+}
+
+/**
+ * AutoPulse super admins: the same person at OTHER dealerships, in three groups. Each opens in a new tab: a chat in
+ * that store's inbox, a Connect lead / appointment as its popup there, a CRM lead as that store's inbox searched for
+ * the person's number (CRM leads have no page in Connect).
+ */
+function otherStoreSections(c, cross) {
+  const label = (key) => {
+    const name = LINKED_LABEL[chatChannel(key)] || "Chat";
+    return /chat$/i.test(name) ? name : `${name} chat`; // "Website chat", "WhatsApp chat"
+  };
+  const number = String(c.visitor?.phone || "").replace(/\D/g, "") || String(c.phone || "").split("@")[0].replace(/\D/g, "");
+  const chats = cross.filter((e) => e.kind === "chat").map((e) => ({
+    icon: ico(chatChannel(e.chatKey)),
+    text: e.storeName,
+    sub: [label(e.chatKey), e.name, e.at ? `last message ${shortDate(e.at)}` : ""].filter(Boolean).join(" · "),
+    title: `Open their chat at ${e.storeName} in a new tab`,
+    href: otherStoreHref(e.storeId, "inbox", "chat", e.chatKey),
+  }));
+  const connect = cross.filter((e) => e.kind === "lead" && e.source === "connect").map((e) => ({
+    icon: h("span", { class: "cmi-lead", "aria-hidden": "true", text: "★" }),
+    text: e.storeName,
+    sub: [e.recordType === "appointment" ? e.status : "Lead", e.name].filter(Boolean).join(" · "),
+    title: `Open this ${e.recordType === "appointment" ? "appointment" : "lead"} at ${e.storeName} in a new tab`,
+    href: e.recordId
+      ? otherStoreHref(e.storeId, e.recordType === "appointment" ? "appointments" : "leads", e.recordType === "appointment" ? "appointment" : "lead", e.recordId)
+      : otherStoreHref(e.storeId, "inbox", "search", e.phone || number),
+  }));
+  const crm = cross.filter((e) => e.kind === "lead" && e.source === "crm").map((e) => ({
+    icon: h("span", { class: "cmi-lead crm", "aria-hidden": "true", text: "◆" }),
+    text: e.storeName,
+    sub: [e.name, e.status && e.status !== "Lead" ? e.status : ""].filter(Boolean).join(" · ") || "CRM lead",
+    title: `A lead in the AutoPulse CRM at ${e.storeName}: opens that dealership's inbox in a new tab, searched for this number`,
+    href: otherStoreHref(e.storeId, "inbox", "search", String(e.phone || number).replace(/\D/g, "").slice(-10) || number),
+  }));
+  return [
+    { title: "Chats", items: chats },
+    { title: "Connect leads", items: connect },
+    { title: "CRM leads", items: crm },
+  ];
 }
 
 function renderLinkedChats(c) {
@@ -1447,7 +1485,7 @@ function renderLinkedChats(c) {
   box.hidden = !list.length && !cross.length;
   box.replaceChildren(...[
     list.length ? chipGroup({ label: "🔗 Same customer", count: list.length, title: "The same customer's other chats here (same e-mail or phone)", items: sameCustomerItems(list) }) : null,
-    cross.length ? chipGroup({ label: "⇄ Other dealerships", count: cross.length, cls: "cross-chip", title: "The same person (same phone or e-mail) at other dealerships", items: otherStoreItems(c, cross) }) : null,
+    cross.length ? chipGroup({ label: "⇄ Other dealerships", count: cross.length, cls: "cross-chip", title: "The same person (same phone or e-mail) at other dealerships: each opens in a new tab", sections: otherStoreSections(c, cross) }) : null,
   ].filter(Boolean));
 }
 
@@ -3694,7 +3732,9 @@ function initTimeZonePanel(me) {
 async function init() {
   try { state.sessionToken = sessionStorage.getItem("autopulse.sessionToken") || ""; } catch {}
   const loginAsMatch = /^#login-as=(.+)$/.exec(location.hash);
-  const openStoreMatch = /^#open-store=([^&]+)&view=([a-z-]+)$/.exec(location.hash);
+  // "#open-store=<store>&view=<screen>[&chat=|&lead=|&appointment=|&search=<value>]": a store in a tab of its own,
+  // optionally straight on a chat, a lead / appointment popup, or the inbox searched for a number.
+  const openStoreMatch = /^#open-store=([^&]+)&view=([a-z-]+)(?:&(chat|lead|appointment|search)=(.+))?$/.exec(location.hash);
   const me = await api("/api/me");
   setAppTimeZone(me.user?.timeZone || ""); // Settings → My account → Time zone
   // Help → FAQs and Support (also reachable from the "not subscribed" screen below).
@@ -3780,7 +3820,7 @@ async function init() {
       const id = decodeURIComponent(openStoreMatch[1]);
       const local = /^local:(\d+)$/.exec(id);
       await api("/api/dealerships/current", { method: "POST", body: local ? { id: Number(local[1]) } : { crmId: id } });
-      history.replaceState(null, "", `/admin#view=${openStoreMatch[2]}`);
+      history.replaceState(null, "", openStoreMatch[3] ? `/admin#${openStoreMatch[3]}=${openStoreMatch[4]}` : `/admin#view=${openStoreMatch[2]}`);
       location.reload();
       return;
     } catch (error) {
@@ -3859,7 +3899,27 @@ async function init() {
     showView("inbox");
     openContact(decodeURIComponent(wantedChat[1]));
   }
-  if (owner && !wantedView && !wantedChat) {
+  // "#lead=<id>", "#appointment=<id>", "#search=<text>" (e.g. from another dealership's chat): that popup / search.
+  const wantedRecord = /^#(lead|appointment|search)=(.+)$/.exec(location.hash);
+  if (wantedRecord) {
+    history.replaceState(null, "", location.pathname);
+    const value = decodeURIComponent(wantedRecord[2]);
+    if (wantedRecord[1] === "lead") {
+      showView("leads");
+      openLeadRecord(value);
+    } else if (wantedRecord[1] === "appointment") {
+      showView("appointments");
+      openAppointmentRecord(value);
+    } else {
+      showView("inbox");
+      const search = $("search");
+      if (search) {
+        search.value = value;
+        search.dispatchEvent(new Event("input"));
+      }
+    }
+  }
+  if (owner && !wantedView && !wantedChat && !wantedRecord) {
     // Inbox-only dealership: with chats (e.g. its website chat) start in the inbox; with none yet, on the dashboard
     // with the "AutoPulse connects your number or chat widget" note.
     const hasChats = (state.contacts || []).length > 0;

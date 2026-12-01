@@ -2162,3 +2162,12 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 .cmi-text strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmi-text small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hd-row2, .thread-head { overflow: visible; }
+
+/* Other dealerships menu: Chats / Connect leads / CRM leads headings; each item opens in a new tab (↗). */
+.chip-menu { max-height: min(420px, 60vh); overflow-y: auto; }
+.chip-menu-head { padding: 8px 8px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.chip-menu-head:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+a.chip-menu-item { text-decoration: none; }
+.cmi-text { flex: 1 1 auto; }
+.cmi-new-tab { flex: none; font-size: 12px; color: var(--muted); }
+.cmi-lead.crm { color: var(--accent, #2f8cff); }
