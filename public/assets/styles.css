@@ -2120,3 +2120,10 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 .lead-other { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
 #number-dealership-hint.warn { color: var(--warn); font-weight: 600; }
 .old-embed { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-size: 11.5px; overflow-wrap: anywhere; }
+
+/* The same customer's other chats: chips in the chat header (click to open that chat). */
+.linked-chats { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.linked-chats[hidden] { display: none; }
+.linked-chip { cursor: pointer; border: 1px solid transparent; height: 19px; font-size: 10px; letter-spacing: 0; text-transform: none; }
+.linked-chip:hover, .linked-chip:focus-visible { border-color: currentColor; }
+.linked-chip.website { background: var(--bc-soft); color: var(--bc-fg); }

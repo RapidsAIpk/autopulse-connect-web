@@ -157,7 +157,8 @@ function prettyDay(value) {
   if (!m) return value || "";
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
-const isChatKey = (key) => Boolean(key) && !/^(group|tg|bc):/.test(String(key));
+const isChatKey = (key) => Boolean(key) && !/^(group|tg|wg|bc):/.test(String(key));
+const phoneTail = (value) => String(value || "").replace(/\D/g, "").slice(-10);
 
 function copyButton(text) {
   const { h } = ui;
@@ -205,6 +206,40 @@ function recordSection(title, rows, ...more) {
   });
   if (!fields.length && !more.filter(Boolean).length) return null;
   return h("section", { class: "rc-sec" }, h("h4", { class: "rc-sec-title", text: title }), fields.length ? h("div", { class: "rc-grid" }, ...fields) : null, ...more);
+}
+
+/** A record's conversation id: click it to open that chat, or copy it. */
+function conversationValue(id, chatKey) {
+  if (!id) return "";
+  const { h, $ } = ui;
+  const label = isChatKey(chatKey)
+    ? h("a", { href: "#", class: "mono", text: String(id), title: "Open this chat", onclick: (e) => { e.preventDefault(); $("record-dialog").close(); openChat(chatKey); } })
+    : h("span", { class: "mono", text: String(id) });
+  return h("span", { class: "rc-val-row" }, label, copyButton(id));
+}
+
+/**
+ * The Customer section: the record's own phone / e-mail first, then every other one the same person used (one
+ * customer = everyone who shares an e-mail or a phone), so the popup matches the customer page.
+ */
+function customerSection(record) {
+  const c = record.customer || null;
+  const phones = [];
+  for (const p of [record.phone, ...(c?.phones || []).map((x) => x.value)]) {
+    if (p && !phones.some((q) => phoneTail(q) === phoneTail(p))) phones.push(p);
+  }
+  const emails = [];
+  for (const e of [record.email, ...(c?.emails || []).map((x) => x.value)]) {
+    if (e && !emails.some((q) => q.toLowerCase() === String(e).toLowerCase())) emails.push(e);
+  }
+  const others = (c?.chats || []).filter((x) => x.key !== record.chatKey).length;
+  return recordSection("Customer", [
+    ["Name", record.name || c?.name],
+    ...phones.map((p, i) => [i === 0 ? "Phone" : "Also used phone", p, { type: "tel" }]),
+    ...emails.map((e, i) => [i === 0 ? "E-mail" : "Also used e-mail", e, { type: "email" }]),
+    ["Zip", record.zip],
+    c ? ["Customer", `#${c.id}${others ? ` · ${others} other chat${others === 1 ? "" : "s"}` : ""}`] : null,
+  ].filter(Boolean));
 }
 
 function adfChip(sentAt, error) {
@@ -452,7 +487,7 @@ async function viewLead(id) {
         chatKey: lead.chatKey, phone: lead.phone, email: lead.email,
         extra: [v.vin ? h("button", { type: "button", class: "btn rc-act", onclick: () => { ui.$("record-dialog").close(); openCar(lead.id); } }, "🚗 Car page") : null],
       }),
-      recordSection("Customer", [["Name", lead.name], ["Phone", lead.phone, { type: "tel" }], ["E-mail", lead.email, { type: "email" }], ["Zip", lead.zip]]),
+      customerSection(lead),
       recordSection("Vehicle", [
         ["VIN", v.vin, { type: "mono" }], ["Mileage", miles(v.miles)], ["Drivetrain", v.drivetrain], ["Body", v.bodyType],
         ["On the lot", lead.vehicleUnlistedAt ? `No, not listed since ${day(lead.vehicleUnlistedAt)}` : (v.vin ? "Yes, as of the last daily check" : "")],
@@ -460,6 +495,7 @@ async function viewLead(id) {
       recordSection("Lead", [
         ["Dealer", lead.dealerName], ["Website", lead.dealerSource, { type: "url" }], ["Source", sourceLabel(lead.source)],
         ["Created", dateTime(lead.createdAt)],
+        ["Conversation ID", conversationValue(lead.conversationId, lead.chatKey), { wide: true }],
         ["CRM e-mail (ADF)", lead.adfSentAt ? `Sent ${dateTime(lead.adfSentAt)}` : (lead.adfError || "Waiting"), { wide: true }],
       ]),
     ], { phone: lead.chatKey });
@@ -523,8 +559,11 @@ function paintAppointments(t, data) {
   $("appts-tracking-csv").href = `/api/appointments/export-tracking?${exportQuery(t)}`;
 }
 
-function viewAppointment(appt) {
+async function viewAppointment(row) {
   const { h } = ui;
+  // The full record: the same person's other phones / e-mails and the conversation id (the list row has less).
+  const full = await ui.api(`/api/appointments/${row.id}`).then((r) => r.appointment).catch(() => null);
+  const appt = { ...row, ...(full || {}) };
   const when = [prettyDay(appt.bookingDate), time12(appt.bookingTime)].filter(Boolean).join(" at ");
   showRecord("Booking details", [
     recordHead({
@@ -539,10 +578,11 @@ function viewAppointment(appt) {
       h("span", { class: "rc-when-ic", "aria-hidden": "true", text: "📅" }),
       h("div", {}, h("strong", { text: prettyDay(appt.bookingDate) }), h("span", { class: "muted", text: time12(appt.bookingTime) || "" })),
       appt.vehicleTitle ? h("div", { class: "rc-when-car" }, h("span", { class: "muted", text: "Car" }), h("strong", { text: appt.vehicleTitle })) : null) : null,
-    recordSection("Customer", [["Name", appt.name], ["Phone", appt.phone, { type: "tel" }], ["E-mail", appt.email, { type: "email" }]]),
+    customerSection(appt),
     recordSection("Booking", [
       ["Dealer", appt.dealerName], ["Source", sourceLabel(appt.source)], ["Created", dateTime(appt.createdAt)],
-      ["Vehicle", appt.vehicleTitle], ["Vehicle ID", appt.vehicleId, { type: "mono" }], ["Conversation ID", appt.conversationId, { type: "mono" }],
+      ["Vehicle", appt.vehicleTitle], ["Vehicle ID", appt.vehicleId, { type: "mono" }],
+      ["Conversation ID", conversationValue(appt.conversationId, appt.chatKey), { wide: true }],
       ["CRM e-mail (ADF)", appt.adfSentAt ? `Sent ${dateTime(appt.adfSentAt)}` : (appt.adfError || "Waiting"), { wide: true }],
     ]),
   ], { phone: appt.chatKey });
