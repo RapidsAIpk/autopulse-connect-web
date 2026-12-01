@@ -606,3 +606,42 @@ body.app-page :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .profile-photo, .logo-p
 #record-dialog .rc-page { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 #record-dialog .rc-page-btn { height: 30px; padding: 0 12px; font-size: 13px; color: #fff; background: var(--chb-1, #0271b3); border: 1px solid var(--chb-1, #0271b3); }
 #record-dialog .rc-page-btn:hover { filter: brightness(1.08); text-decoration: none; }
+
+/* Website chat, Store and Activity: menu of buttons at the top; one section shows at a time (src/lib/chatWidgetTabs.ts). */
+.view.has-tabs > .cw-tabs { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 16px; border-bottom: 2px solid var(--line); }
+.view.has-tabs .cw-tab {
+  height: 42px; padding: 0 20px; margin-bottom: -2px; border: 0; border-bottom: 2px solid transparent;
+  background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.view.has-tabs .cw-tab:hover { color: var(--text); background: var(--panel-2); }
+.view.has-tabs .cw-tab.on { color: var(--chb-1, #0271b3); border-bottom-color: var(--chb-1, #0271b3); }
+.view.has-tabs .cw-tab[hidden] { display: none; }
+.view.has-tabs .panel.cw-off { display: none !important; }
+/* Store with tabs: the one section shown uses the full width (the two-per-row layout above no longer applies). */
+#view-store.has-tabs > .page-grid { grid-template-columns: minmax(0, 1fr); }
+#view-store.has-tabs > .page-grid > .panel { grid-column: 1 / -1; }
+/* Activity with tabs: the one section shown uses the full width; no gap above the enquiry / outside-service panels. */
+#view-activity.has-tabs > .activity-grid { grid-template-columns: minmax(0, 1fr); }
+#view-activity.has-tabs > .enquiries-panel { margin-top: 0; }
+#view-activity.has-tabs > .activity-grid:not(:has(> .panel:not(.cw-off, [hidden]))) { display: none; }
+
+/* Activity → Audit log table, same look as the other tables: bold 14px headings, grey zebra rows, roomy cells,
+   centred columns; Target (names, phones, long ids) left-aligned. Same rows and text (app.js loadActivity). */
+#view-activity .activity-grid .table { font-size: 14.5px; }
+#view-activity .activity-grid .table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center;
+  background: var(--panel);
+}
+#view-activity #audit-body td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-activity #audit-body td.muted { color: var(--muted); }
+#view-activity .activity-grid .table th:nth-child(4), #view-activity #audit-body td:nth-child(4) { text-align: left; }
+#view-activity #audit-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-activity #audit-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-activity #audit-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-activity #audit-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-activity #audit-body td:empty::before { content: "\2014"; color: var(--muted); }
+/* Audit log: no clipped scroll box (the old 62vh limit); the whole page of rows shows like the other tables, and the
+   page itself scrolls. Wide screens keep a sideways scroll only if the table is wider than the panel. */
+#view-activity .activity-grid > .panel:first-child { display: block; max-height: none; }
+#view-activity .activity-grid > .panel:first-child .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
