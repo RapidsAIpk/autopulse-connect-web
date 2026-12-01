@@ -395,7 +395,7 @@ function paintWidget(data) {
   form.secondaryColor.value = w.secondaryColor || "#0e1218";
   form.hoursEnabled.checked = Boolean(w.hoursEnabled);
   // Contact form before chatting: required (default) or optional (visitors may skip it).
-  if (form.contactForm) form.contactForm.value = w.contactForm === "optional" ? "optional" : "required";
+  if (form.contactForm) form.contactForm.value = w.formMode === "required" ? "required" : "optional";
   $("widget-hours").replaceChildren(...WEEK.map(([day, label]) => {
     const d = w.hours?.[day] || { open: "09:00", close: "18:00", closed: false };
     return h("div", { class: "hours-row" },

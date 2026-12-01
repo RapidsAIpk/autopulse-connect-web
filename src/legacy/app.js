@@ -14,6 +14,7 @@ import { initSupport, mountFaqs, mountSupport, refreshSupportBadge, onSupportEve
 import { applyStoreKind, initTeam, loadAiProfile, loadMyPage, loadStorePage, loadStoreSettings, loadTeam } from "./team.js";
 import { initStock, loadStockPanel } from "./stock.js";
 import { initJourney, journeyAction, journeyScreen, reportClientError } from "./journey.js";
+import { initUserActivity, paintUserActivityBanner } from "./useractivity.js";
 import { actionText, activityStoreName, auditQuery, filterAuditByUser, initActivity, loadActivityTabs } from "./activity.js";
 import { initStart, loadStart } from "./start.js";
 import { initPopups, loadPopups } from "./popups.js";
@@ -2324,33 +2325,11 @@ function eventBody(text) {
   return parts;
 }
 
-/** Header labels: one per kind of widget activity, with a count; click to jump to the latest one in the chat. */
+/** Header: one "User Activity" banner (website visitors' pages, steps and clicks: see useractivity.js). */
 function paintActivity() {
   const box = $("t-activity");
   if (!box) return;
-  const counts = new Map();
-  for (const m of state.messages || []) {
-    if (m.sender !== "system" || !String(m.type || "").startsWith("event:")) continue;
-    const kind = m.type.slice(6);
-    const row = counts.get(kind) || { n: 0, last: null };
-    row.n += 1;
-    row.last = m;
-    counts.set(kind, row);
-  }
-  box.hidden = counts.size === 0;
-  box.replaceChildren(...Object.keys(EVENT_KINDS).filter((k) => counts.has(k)).map((kind) => {
-    const { n, last } = counts.get(kind);
-    const ev = EVENT_KINDS[kind];
-    const label = kind === "visit" ? `${n + 1} visits` : n > 1 ? `${ev.label} ×${n}` : ev.label;
-    return h("button", { type: "button", class: `act-chip ev-${kind}`, title: last.body, onclick: () => {
-      const el = document.getElementById(`msg-${last.id}`);
-      if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.remove("flash");
-      void el.offsetWidth;
-      el.classList.add("flash");
-    } }, h("span", { text: ev.icon, "aria-hidden": "true" }), label);
-  }));
+  paintUserActivityBanner(box, state.active, state.messages);
 }
 
 function renderMessages(scrollToEnd = false) {
@@ -2378,6 +2357,7 @@ function renderMessages(scrollToEnd = false) {
       lastDay = day;
       box.append(h("div", { class: "day", text: day }));
     }
+    if (m.sender === "system" && m.type === "event:page") continue; // in the header's User Activity, not in the chat
     if (m.sender === "system" && String(m.type || "").startsWith("event:")) {
       const kind = m.type.slice(6);
       const ev = EVENT_KINDS[kind] || { icon: "•", label: "Activity" };
@@ -3917,6 +3897,7 @@ async function init() {
     hideComposerPops: () => state.hideComposerPops?.(), refreshTabs: () => paintSettingsTabs($("settings-grid")?.dataset.active) });
   initStock({ $, h, api, toast, state, confirmDialog, reloadVehicles: () => loadVehiclesView() });
   initJourney({ state });
+  initUserActivity({ $, h, api, toast, state });
   initActivity({ $, h, api, toast, state, confirmDialog, showView, dateTime, actionLabel: (a) => ACTION_LABELS[a] || a, isSuperAdmin: me.user.role === "admin" });
   initStart({ $, h, api, toast, state, showView });
   initPopups({ $, h, api, toast, confirmDialog });
