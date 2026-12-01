@@ -1214,7 +1214,15 @@ async function loadOlderMessages(button) {
 }
 
 async function openContact(phone) {
-  const { contact, messages } = await api(`/api/contacts/${encodeURIComponent(phone)}`);
+  let data;
+  try {
+    data = await api(`/api/contacts/${encodeURIComponent(phone)}`);
+  } catch (error) {
+    // Say why the chat did not open (not allowed, gone, offline) and stay on the chat that is open now.
+    toast(error?.message || "This chat could not be opened.", "error");
+    return;
+  }
+  const { contact, messages } = data;
   state.active = contact;
   setTakeover(contact.phone, contact.takeoverAt, contact.takeoverMinutes); // "AI answers in m:ss" countdown
   // The chat list shows the same tags (lead, department…): refresh this chat's entry too.
