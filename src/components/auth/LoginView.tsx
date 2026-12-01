@@ -23,11 +23,15 @@ const NOTICES: Record<string, ["notice" | "error", string]> = {
   linkedin: ["error", "LinkedIn sign-in did not finish. Try again, or use your e-mail and password."],
   disabled: ["error", "This account is turned off. Contact your administrator."],
   notconnected: ["error", "Your dealership isn't subscribed to AutoPulse Connect. Please contact AutoPulse."],
+  sso_expired: ["error", "That sign-in link has expired. Please click Open Connect again."],
+  sso_failed: ["error", "We couldn't sign you in from AutoPulse CRM. Please sign in with your e-mail and password."],
 };
 
 function noticeFrom(params: URLSearchParams): ["notice" | "error", string] | null {
   const key = params.get("verified") ? "verified" : params.get("verify") === "expired" ? "expired" : params.get("error");
-  return (key && NOTICES[key]) || null;
+  const notice = (key && NOTICES[key]) || null;
+  const reason = params.get("reason");
+  return notice && reason && /^[a-z_]{1,40}$/.test(reason) ? [notice[0], `${notice[1]} (${reason})`] : notice;
 }
 
 export function LoginView() {
