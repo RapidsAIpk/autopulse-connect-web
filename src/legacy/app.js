@@ -2327,9 +2327,14 @@ function eventBody(text) {
 
 /** Header: one "User Activity" banner (website visitors' pages, steps and clicks: see useractivity.js). */
 function paintActivity() {
-  const box = $("t-activity");
-  if (!box) return;
-  paintUserActivityBanner(box, state.active, state.messages);
+  const old = $("t-activity");
+  if (old) { old.hidden = true; old.replaceChildren(); } // the old activity chips row
+  // A full-width last row of the chat header (its second row is shared with other controls).
+  const head = document.querySelector("#thread .thread-head");
+  if (!head) return;
+  let strip = document.getElementById("ua-strip");
+  if (!strip) { strip = h("div", { id: "ua-strip", class: "ua-strip", hidden: true }); head.append(strip); }
+  paintUserActivityBanner(strip, state.active, state.messages);
 }
 
 function renderMessages(scrollToEnd = false) {
