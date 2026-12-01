@@ -14,7 +14,7 @@ import { initSupport, mountFaqs, mountSupport, refreshSupportBadge, onSupportEve
 import { applyStoreKind, initTeam, loadAiProfile, loadMyPage, loadStorePage, loadStoreSettings, loadTeam } from "./team.js";
 import { initStock, loadStockPanel } from "./stock.js";
 import { initJourney, journeyAction, journeyScreen, reportClientError } from "./journey.js";
-import { initUserActivity, paintUserActivityBanner, userActivityButton } from "./useractivity.js";
+import { initUserActivity, paintUserActivityBanner } from "./useractivity.js";
 import { actionText, activityStoreName, auditQuery, filterAuditByUser, initActivity, loadActivityTabs } from "./activity.js";
 import { initStart, loadStart } from "./start.js";
 import { initPopups, loadPopups } from "./popups.js";
@@ -1960,9 +1960,6 @@ function renderHold(contact) {
     });
     actions.push(menu);
   }
-  // "User Activity" sits right next to Hand off (website visitors; other chats with activity lines).
-  const ua = userActivityButton(contact, state.messages);
-  if (ua && actions.length) actions.unshift(ua);
   if (actions.length) bits.push(h("div", { class: "hold-actions" }, ...actions));
   const canDecide = holding || floor;
   for (const row of access) {
@@ -1982,7 +1979,6 @@ function renderHold(contact) {
   }
   bar.hidden = bits.length === 0;
   bar.replaceChildren(...bits);
-  paintActivity(); // the User Activity button is either here (by Hand off) or in the header row
 }
 
 /** A team alert for me (request, transfer, queue, routed chat…): a toast with Open chat, and a desktop alert if hidden. */
@@ -2334,17 +2330,15 @@ function eventBody(text) {
 
 /** Header: one "User Activity" banner (website visitors' pages, steps and clicks: see useractivity.js). */
 function paintActivity() {
-  const box = $("t-activity");
-  if (!box) return;
-  box.classList.add("ua-host");
-  // Shown next to Hand off when that bar is there; otherwise at the right end of the header's second row.
-  const bar = $("hold-bar");
-  if (bar && !bar.hidden && bar.querySelector(".ua-btn")) { box.hidden = true; box.replaceChildren(); return; }
-  if (bar && !bar.hidden && state.active && bar.querySelector(".hold-actions") && userActivityButton(state.active, state.messages)) {
-    renderHold(state.active); // messages arrived after the bar was drawn: add the button there
-    return;
-  }
-  paintUserActivityBanner(box, state.active, state.messages);
+  const old = $("t-activity");
+  if (old) { old.hidden = true; old.replaceChildren(); } // the old activity chips row
+  // In the header's top row, next to the "AI answering" tag.
+  const slot = $("hd-ai") || document.querySelector("#thread .thread-meta");
+  if (!slot) return;
+  let host = $("ua-host");
+  if (!host) host = h("span", { id: "ua-host", class: "ua-host", hidden: true });
+  if (host.parentElement !== slot || host !== slot.lastElementChild) slot.append(host);
+  paintUserActivityBanner(host, state.active, state.messages);
 }
 
 function renderMessages(scrollToEnd = false) {

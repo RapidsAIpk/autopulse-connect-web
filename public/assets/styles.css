@@ -2249,8 +2249,8 @@ a.chip-menu-item { text-decoration: none; }
 
 /* Inbox chat header: "User Activity" banner and its full list (1 Dec 2026). */
 /* "User Activity": a small button at the right end of the header's second row, next to Hand off. */
-#t-activity.ua-host { flex: 0 0 auto; flex-basis: auto; margin: 0 0 0 auto; padding: 0; border: 0; overflow: visible; }
-#t-activity.ua-host[hidden] { display: none; }
+.ua-host { display: inline-flex; align-items: center; flex: none; }
+.ua-host[hidden] { display: none; }
 .ua-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; height: 30px; }
 .ua-dialog { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 .ua-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -2274,3 +2274,4 @@ a.chip-menu-item { text-decoration: none; }
 .ua-row.visit-start { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .ua-cars td { font-size: 12.5px; }
 @media (max-width: 720px) { .ua-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ua-row { grid-template-columns: 58px 20px minmax(0, 1fr); } }
+.hd-ai .ua-btn { height: 28px; font-size: 12px; padding: 0 10px; }
