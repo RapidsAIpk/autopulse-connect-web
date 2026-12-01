@@ -2127,3 +2127,9 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 .linked-chip { cursor: pointer; border: 1px solid transparent; height: 19px; font-size: 10px; letter-spacing: 0; text-transform: none; }
 .linked-chip:hover, .linked-chip:focus-visible { border-color: currentColor; }
 .linked-chip.website { background: var(--bc-soft); color: var(--bc-fg); }
+/* The same person at OTHER dealerships (AutoPulse super admins): dashed chips with a ⇄ mark, click to go there. */
+.cross-chip { border: 1px dashed currentColor; gap: 4px; }
+.cross-chip .cross-ico { font-size: 10px; font-weight: 700; opacity: .8; }
+.cross-chip.lead { background: var(--warn-soft, #fff4e5); color: var(--warn, #b45309); }
+.lead-other .btn { justify-self: start; margin-top: 6px; }
+.lead-also { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--muted); }
