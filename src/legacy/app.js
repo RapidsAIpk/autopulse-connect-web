@@ -334,8 +334,9 @@ function paintVisitor(visitor) {
   );
 }
 
-function showLeadDialog(contact, elsewhere = [], visitor = null) {
-  const identity = contact?.crmIdentity || (visitor ? { status: "new", lead: null, customer: null } : null);
+function showLeadDialog(contact, elsewhere = [], visitor = null, alsoElsewhere = false) {
+  // No CRM check yet (e.g. a Connect store's chat) but known elsewhere: still a new lead here, with the other stores below.
+  const identity = contact?.crmIdentity || (visitor || elsewhere.length || alsoElsewhere ? { status: "new", lead: null, customer: null } : null);
   const dialog = $("lead-dialog");
   if (!dialog || !identity) return;
   paintVisitor(visitor);
@@ -363,15 +364,26 @@ function showLeadDialog(contact, elsewhere = [], visitor = null) {
   ]));
   const others = $("lead-dialog-others");
   if (others) {
-    others.hidden = elsewhere.length === 0;
-    others.replaceChildren(
+    // AutoPulse super admins: the details (chats open there). Everyone else: only that the person exists elsewhere.
+    const notice = !elsewhere.length && alsoElsewhere;
+    others.hidden = !elsewhere.length && !notice;
+    others.replaceChildren(...[
       elsewhere.length ? h("h4", { text: "Also at these dealerships" }) : null,
+      notice ? h("p", { class: "lead-also", text: "This person is also a customer at other dealerships." }) : null,
       ...elsewhere.map((row) => h("div", { class: "lead-other" },
-        h("strong", { text: row.dealershipName }),
-        h("span", { text: row.lead?.name || row.customer?.name || "Saved number" }),
-        h("span", { class: "muted", text: [row.lead ? "Lead" : "Customer", row.lead?.phone || row.customer?.phone, row.lead?.status].filter(Boolean).join(" · ") }),
+        h("strong", { text: row.storeName || row.dealershipName }),
+        h("span", { text: row.name || row.lead?.name || row.customer?.name || "Saved number" }),
+        h("span", {
+          class: "muted",
+          text: row.kind === "chat"
+            ? [`${LINKED_LABEL[channelOf(row.chatKey)] || "Chat"} chat`, row.at ? `last message ${new Date(row.at).toLocaleDateString()}` : ""].filter(Boolean).join(" · ")
+            : [row.source === "crm" ? "CRM lead" : "Lead", row.phone, row.status && row.status !== "Lead" ? row.status : ""].filter(Boolean).join(" · "),
+        }),
+        row.kind === "chat" && row.switchId
+          ? h("button", { type: "button", class: "btn btn-sm", text: "Open chat", onclick: () => { dialog.close(); openChatInStore(row.switchId, row.chatKey); } })
+          : null,
       )),
-    );
+    ].filter(Boolean)); // empty slots would show as the word "null"
   }
   if (!dialog.open) dialog.showModal();
 }
@@ -381,7 +393,7 @@ async function openLead(contact) {
   try {
     const data = await api(`/api/contacts/${encodeURIComponent(contact.phone)}/crm`);
     if (data.contact) upsertContact(data.contact);
-    showLeadDialog(data.contact || contact, data.elsewhere || [], data.visitor || null);
+    showLeadDialog(data.contact || contact, data.elsewhere || [], data.visitor || null, Boolean(data.alsoElsewhere));
   } catch (error) {
     toast(error.message, "error");
   }
@@ -743,6 +755,68 @@ function fillDealershipSwitch(dealerships) {
     text: dealer.dealershipName,
     selected: String(dealer.id) === current,
   })));
+}
+
+/**
+ * View another store (the store menu, or a chip / button that opens a chat there). Returns true once the store is
+ * shown and its chats are loaded (or it was already shown), false if the switch did not happen.
+ */
+async function switchDealership(raw) {
+  const select = $("dealership-switch");
+  if (!raw) return false;
+  if (raw === String(state.dealership?.id || "")) return true;
+  const body = state.crm || !/^\d+$/.test(raw) ? { crmId: raw } : { id: Number(raw) };
+  const allStores = state.dealerships?.length ? state.dealerships : null;
+  let next;
+  try {
+    next = await api("/api/dealerships/current", { method: "POST", body });
+  } catch (error) {
+    // The switch did not happen: keep every store in the menu and show the one still being viewed.
+    if (allStores) fillDealershipSwitch(allStores);
+    else if (select) select.value = String(state.dealership?.id || "");
+    toast(error.message, "error");
+    return false;
+  }
+  if (next.crm) state.crm = true;
+  state.active = null;
+  state.messages = [];
+  $("messages")?.replaceChildren();
+  // The menu always lists every store: if the reply came back short, keep the list we already had.
+  const stores = (next.dealerships || []).length >= (allStores || []).length ? next.dealerships : allStores;
+  applyDealership(next.dealership, stores);
+  applyAiInbound(next.aiInboundEnabled, next.aiPlatforms, next.aiTakeoverMinutes);
+  // Pages with their own store picker (Dashboard) go back to following the store being viewed.
+  document.dispatchEvent(new CustomEvent("dealership:switched", { detail: { id: next.dealership?.id } }));
+  toast(`Viewing ${next.dealership.dealershipName}`, "success");
+  try {
+    await Promise.all([loadContacts(), loadStats(), loadAssignableStaff()]);
+    // The new store may be another kind (inbox-only or AutoPulse CRM): refresh which pages and panels apply.
+    const me = await api("/api/me").catch(() => null);
+    if (me?.store) state.store = me.store;
+    applyStoreKind();
+    const stillThere = document.querySelector(`.rail-btn[data-view="${state.view}"]`);
+    if (stillThere?.hidden) showView("dashboard");
+    else if (state.view !== "inbox") showView(state.view); // Leads, Conversations, Vehicles, Dashboard… follow the switch too
+  } catch (error) {
+    // Switched, but a list did not reload: say so; the store menu stays complete.
+    toast(`Now viewing ${next.dealership.dealershipName}, but some data did not load: ${error.message}`, "warn");
+  }
+  return true;
+}
+
+/** AutoPulse super admins: open the same person's chat at another dealership (switches the store being viewed first). */
+async function openChatInStore(switchId, chatKey) {
+  const id = String(switchId || "");
+  const listed = (state.dealerships || []).some((d) => String(d.id) === id);
+  if (!chatKey || !id || !listed) {
+    toast("That dealership is not in your store list.", "error");
+    return;
+  }
+  const select = $("dealership-switch");
+  if (select) select.value = id;
+  if (!(await switchDealership(id))) return;
+  if (state.view !== "inbox") showView("inbox");
+  await openContact(chatKey);
 }
 
 function belongsHere(contact) {
@@ -1245,6 +1319,7 @@ async function openContact(phone) {
   renderThreadHeader();
   renderMessages(true);
   renderContacts();
+  loadElsewhere(contact);
   if (contact.unread) {
     api(`/api/contacts/${encodeURIComponent(phone)}/read`, { method: "POST" }).catch(() => {});
   }
@@ -1284,13 +1359,49 @@ const OLD_CHATBOT_TIP = "Copied from the dealer's old chatbot on their website. 
 const linkedChatsByKey = new Map();
 const LINKED_LABEL = { website: "Website chat", whatsapp: "WhatsApp", twilio: "WhatsApp", sms: "SMS", messenger: "Messenger", instagram: "Instagram" };
 
+// AutoPulse super admins: the same person (same phone or e-mail) at OTHER dealerships, fetched after the chat opens.
+const elsewhereByKey = new Map();
+
+function loadElsewhere(contact) {
+  if (!isSuperAdmin() || !contact?.phone || contact.isGroup || contact.isBroadcast || elsewhereByKey.has(contact.phone)) return;
+  const phone = contact.phone;
+  elsewhereByKey.set(phone, []); // one request per chat
+  api(`/api/contacts/${encodeURIComponent(phone)}/elsewhere`)
+    .then(({ elsewhere = [] }) => {
+      elsewhereByKey.set(phone, elsewhere);
+      if (state.active?.phone === phone) renderLinkedChats(state.active);
+    })
+    .catch(() => elsewhereByKey.delete(phone));
+}
+
+function crossStoreChip(c, e) {
+  const tip = "Same person (same phone or e-mail) at another dealership";
+  if (e.kind === "chat") {
+    const channel = channelOf(e.chatKey) === "twilio" ? "whatsapp" : channelOf(e.chatKey);
+    return h("button", {
+      type: "button",
+      class: `chan-banner ${channel} linked-chip cross-chip`,
+      title: `${tip}: open their ${LINKED_LABEL[channel] || ""} chat at ${e.storeName} (switches the store you are viewing)`,
+      onclick: () => openChatInStore(e.switchId, e.chatKey),
+    }, h("span", { class: "cross-ico", "aria-hidden": "true", text: "⇄" }), ico(channel), h("span", { text: `${e.storeName} · ${LINKED_LABEL[channel] || "Chat"}` }));
+  }
+  const status = e.status && e.status !== "Lead" ? ` · ${e.status}` : "";
+  return h("button", {
+    type: "button",
+    class: "linked-chip cross-chip lead",
+    title: `${tip}: ${e.source === "crm" ? "a lead in the AutoPulse CRM" : "a lead"} at ${e.storeName}. Click for the details.`,
+    onclick: () => openLead(c),
+  }, h("span", { class: "cross-ico", "aria-hidden": "true", text: "⇄" }), h("span", { text: `${e.storeName} · ${e.source === "crm" ? "CRM lead" : "Lead"}${status}` }));
+}
+
 function renderLinkedChats(c) {
   const box = $("t-linked");
   if (!box) return;
   if (Array.isArray(c.linkedChats)) linkedChatsByKey.set(c.phone, c.linkedChats);
   const list = c.isGroup || c.isBroadcast ? [] : linkedChatsByKey.get(c.phone) || [];
-  box.hidden = !list.length;
-  box.replaceChildren(...list.map((l) => {
+  const cross = c.isGroup || c.isBroadcast || !isSuperAdmin() ? [] : elsewhereByKey.get(c.phone) || [];
+  box.hidden = !list.length && !cross.length;
+  box.replaceChildren(...cross.map((e) => crossStoreChip(c, e)), ...list.map((l) => {
     const channel = channelOf(l.key) === "twilio" ? "whatsapp" : channelOf(l.key);
     const number = ["whatsapp", "sms"].includes(channel) ? formatPhone(String(l.key).split("@")[0]) : "";
     const label = [LINKED_LABEL[channel] || "Chat", number || l.name].filter(Boolean).join(" · ");
@@ -3046,46 +3157,7 @@ function wire() {
     }
   });
 
-  $("dealership-switch")?.addEventListener("change", async (e) => {
-    const raw = e.target.value;
-    if (!raw || raw === String(state.dealership?.id || "")) return;
-    const body = state.crm || !/^\d+$/.test(raw) ? { crmId: raw } : { id: Number(raw) };
-    const allStores = state.dealerships?.length ? state.dealerships : null;
-    let next;
-    try {
-      next = await api("/api/dealerships/current", { method: "POST", body });
-    } catch (error) {
-      // The switch did not happen: keep every store in the menu and show the one still being viewed.
-      if (allStores) fillDealershipSwitch(allStores);
-      else e.target.value = String(state.dealership?.id || "");
-      toast(error.message, "error");
-      return;
-    }
-    if (next.crm) state.crm = true;
-    state.active = null;
-    state.messages = [];
-    $("messages")?.replaceChildren();
-    // The menu always lists every store: if the reply came back short, keep the list we already had.
-    const stores = (next.dealerships || []).length >= (allStores || []).length ? next.dealerships : allStores;
-    applyDealership(next.dealership, stores);
-    applyAiInbound(next.aiInboundEnabled, next.aiPlatforms, next.aiTakeoverMinutes);
-    // Pages with their own store picker (Dashboard) go back to following the store being viewed.
-    document.dispatchEvent(new CustomEvent("dealership:switched", { detail: { id: next.dealership?.id } }));
-    toast(`Viewing ${next.dealership.dealershipName}`, "success");
-    try {
-      await Promise.all([loadContacts(), loadStats(), loadAssignableStaff()]);
-      // The new store may be another kind (inbox-only or AutoPulse CRM): refresh which pages and panels apply.
-      const me = await api("/api/me").catch(() => null);
-      if (me?.store) state.store = me.store;
-      applyStoreKind();
-      const stillThere = document.querySelector(`.rail-btn[data-view="${state.view}"]`);
-      if (stillThere?.hidden) showView("dashboard");
-      else if (state.view !== "inbox") showView(state.view); // Leads, Conversations, Vehicles, Dashboard… follow the switch too
-    } catch (error) {
-      // Switched, but a list did not reload: say so; the store menu stays complete.
-      toast(`Now viewing ${next.dealership.dealershipName}, but some data did not load: ${error.message}`, "warn");
-    }
-  });
+  $("dealership-switch")?.addEventListener("change", (e) => switchDealership(e.target.value));
 
   $("dealership-create")?.addEventListener("submit", async (e) => {
     e.preventDefault();

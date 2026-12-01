@@ -9,7 +9,7 @@ export function PageShell({
   bodyClass,
   help = true,
   theme = true,
-  stylesheet = "/assets/styles.css?v=129",
+  stylesheet = "/assets/styles.css?v=130",
   robots,
   headScript,
   children,
@@ -39,7 +39,7 @@ export function PageShell({
       </head>
       <body className={bodyClass}>
         <Providers>{children}</Providers>
-        {help ? <Script src="/assets/help.js?v=19" type="module" strategy="lazyOnload" /> : null}
+        {help ? <Script src="/assets/help.js?v=20" type="module" strategy="lazyOnload" /> : null}
       </body>
     </html>
   );
