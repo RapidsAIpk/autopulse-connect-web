@@ -13,6 +13,8 @@ import { initClarity, setTakeover, timerTag, aiSettingsLink, paintTimer, refresh
 import { initSupport, mountFaqs, mountSupport, refreshSupportBadge, onSupportEvent, openOverlay } from "./support.js";
 import { applyStoreKind, initTeam, loadAiProfile, loadMyPage, loadStorePage, loadStoreSettings, loadTeam } from "./team.js";
 import { initStock, loadStockPanel } from "./stock.js";
+import { initJourney, journeyAction, journeyScreen, reportClientError } from "./journey.js";
+import { activityStoreName, auditQuery, filterAuditByUser, initActivity, loadActivityTabs } from "./activity.js";
 import { initStart, loadStart } from "./start.js";
 import { initPopups, loadPopups } from "./popups.js";
 import { initVisitors, loadTrackingPanel, loadVisitorsView } from "./visitors.js";
@@ -108,12 +110,19 @@ async function apiOnce(path, { method = "GET", body } = {}) {
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = state.csrf;
   if (state.sessionToken) headers["X-Session-Token"] = state.sessionToken;
-  const res = await legacyFetch(path, {
-    method,
-    headers,
-    credentials: "same-origin",
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await legacyFetch(path, {
+      method,
+      headers,
+      credentials: "same-origin",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    // No answer at all (server down or the connection dropped): reported to AutoPulse's Errors & bugs.
+    if (navigator.onLine !== false) reportClientError({ title: `No answer from the server: ${method} ${apiShape(path)}`, message: String(error?.message || error) });
+    throw error;
+  }
   if (res.status === 401) {
     state.sessionToken = "";
     try { sessionStorage.removeItem("autopulse.sessionToken"); } catch {}
@@ -123,6 +132,9 @@ async function apiOnce(path, { method = "GET", body } = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const error = new Error(data.error || `Request failed (${res.status})`);
+    error.status = res.status;
+    // The server did not answer properly (gateway / restart): the server cannot record these itself.
+    if ([502, 503, 504].includes(res.status)) reportClientError({ title: `Server unavailable (${res.status}): ${method} ${apiShape(path)}`, message: error.message });
     if (res.status === 400 && data.field) markServerField(data); // mark the wrong field on the form just sent
     if (res.status === 403 && /csrf/i.test(String(data.error || ""))) error.csrf = true;
     // The store was unsubscribed or paused while this page was open: reload to show why (once per page).
@@ -137,6 +149,11 @@ async function apiOnce(path, { method = "GET", body } = {}) {
     } catch {}
   }
   return data;
+}
+
+/** /api/team/12/password?x → /api/team/:id/password (so the same failure groups together; no ids or chat keys). */
+function apiShape(path) {
+  return String(path || "").split("?")[0].replace(/\/[^/]*[:@%][^/]*/g, "/:key").replace(/\/[0-9a-f]{24}(?=\/|$)/gi, "/:id").replace(/\/\d+(?=\/|$)/g, "/:id").slice(0, 120);
 }
 
 // ---------- formatting ----------
@@ -511,6 +528,7 @@ const VIEW_META = {
 
 function showView(view) {
   state.view = view;
+  journeyScreen(view);
   for (const btn of document.querySelectorAll(".rail-btn[data-view]")) {
     btn.classList.toggle("active", btn.dataset.view === view);
   }
@@ -527,6 +545,7 @@ function showView(view) {
     loadActivity();
     loadEnquiries();
     loadOutbound();
+    loadActivityTabs();
   }
   if (view === "stores") loadStores();
   if (view === "settings") {
@@ -588,6 +607,7 @@ document.getElementById("settings-tabs")?.addEventListener("click", (ev) => {
   const btn = ev.target.closest("[data-stab]");
   if (!btn) return;
   try { localStorage.setItem(SETTINGS_TAB_KEY, btn.dataset.stab); } catch {}
+  journeyScreen("settings", { tab: btn.dataset.stab });
   paintSettingsTabs(btn.dataset.stab);
 });
 
@@ -1297,6 +1317,7 @@ async function openContact(phone) {
     return;
   }
   const { contact, messages } = data;
+  if (state.active?.phone !== contact?.phone) journeyAction("chat.open", { chat: String(contact?.phone || phone) });
   state.active = contact;
   setTakeover(contact.phone, contact.takeoverAt, contact.takeoverMinutes); // "AI answers in m:ss" countdown
   // The chat list shows the same tags (lead, department…): refresh this chat's entry too.
@@ -2837,14 +2858,15 @@ function paintAuditPager(total) {
 
 async function loadActivity() {
   try {
-    const [{ entries, total }, system] = await Promise.all([api(`/api/audit?page=${auditPage}&perPage=${AUDIT_PER_PAGE}`), api("/api/system")]);
+    const [{ entries, total }, system] = await Promise.all([api(auditQuery(auditPage, AUDIT_PER_PAGE, () => { auditPage = 1; loadActivity(); })), api("/api/system")]);
     paintAuditPager(total || 0);
     const body = $("audit-body");
     body.replaceChildren();
     for (const e of entries) {
       body.append(h("tr", {},
         h("td", { text: dateTime(e.createdAt) }),
-        h("td", { text: e.username ? `@${e.username}` : "—" }),
+        h("td", {}, e.username && e.userId ? h("button", { type: "button", class: "link-btn", text: `@${e.username}`, "data-tip": "Show only this person", onclick: () => filterAuditByUser(e.userId, `@${e.username}`) }) : e.username ? `@${e.username}` : "—"),
+        h("td", { class: "muted", text: e.storeId ? activityStoreName(e.storeId) : "—" }),
         h("td", { text: ACTION_LABELS[e.action] || e.action }),
         h("td", { text: e.target && /^\d+$/.test(e.target) ? formatPhone(e.target) : e.target || "—" }),
         h("td", { class: "muted", text: e.ip || "—" })));
@@ -3872,6 +3894,8 @@ async function init() {
   initClarity({ $, h, api, toast, state, showView, insertComposer, isSuperAdmin, refreshList: () => renderContacts(),
     hideComposerPops: () => state.hideComposerPops?.(), refreshTabs: () => paintSettingsTabs($("settings-grid")?.dataset.active) });
   initStock({ $, h, api, toast, state, confirmDialog, reloadVehicles: () => loadVehiclesView() });
+  initJourney({ state });
+  initActivity({ $, h, api, toast, state, confirmDialog, showView, dateTime, actionLabel: (a) => ACTION_LABELS[a] || a, isSuperAdmin: me.user.role === "admin" });
   initStart({ $, h, api, toast, state, showView });
   initPopups({ $, h, api, toast, confirmDialog });
   initVisitors({ $, h, api, toast, confirmDialog, showView, openContact });
