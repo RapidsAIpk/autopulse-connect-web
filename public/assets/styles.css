@@ -2133,3 +2133,14 @@ body[data-view="faqs"] { --page-c: var(--c-teal); } body[data-view="support"] { 
 .cross-chip.lead { background: var(--warn-soft, #fff4e5); color: var(--warn, #b45309); }
 .lead-other .btn { justify-self: start; margin-top: 6px; }
 .lead-also { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--muted); }
+
+/* Chips for the same customer / other dealerships sit on the header's second line and wrap instead of being cut off;
+   a very long chip ends in "…" and shows the whole text on hover (its title). */
+.hd-row2 { height: auto; min-height: 40px; flex-wrap: wrap; row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+.hd-row2 .linked-chats { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 5px; }
+.hd-row2 .linked-chats[hidden] { display: none; }
+.hd-tags:has(> :not([hidden])) + .linked-chats:not([hidden]) { border-left: 1px solid var(--line); padding-left: 8px; margin-left: 2px; }
+.hd-row2 .linked-chip { height: 22px; max-width: 100%; }
+.linked-chip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }
+.hd-row2 .t-activity { flex-basis: 100%; }
+.hd-row2 .linked-chats[hidden] + .t-activity, .hd-row2 .linked-chats:not(:has(*)) + .t-activity { flex-basis: auto; }
