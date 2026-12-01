@@ -1016,6 +1016,14 @@ export function loadLeadsView() {
   return loadLeads();
 }
 
+/** Open one lead's / appointment's popup by id (links like /admin#view=leads&lead=12 from other dealerships). */
+export function openLeadRecord(id) {
+  return viewLead(Number(id));
+}
+export function openAppointmentRecord(id) {
+  return viewAppointment({ id: Number(id) });
+}
+
 export function loadAppointmentsView() {
   return loadAppointments();
 }
