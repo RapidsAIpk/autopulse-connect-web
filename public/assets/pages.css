@@ -66,3 +66,21 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding-top: 
   .hero { align-items: flex-start; flex-wrap: wrap; }
   .hero-acts { margin-left: 0; width: 100%; }
 }
+
+/* ---- Added by autopulse-connect-web (scripts/pages-customer.css, appended by scripts/port-legacy.mjs) ----
+   Customer page for the team (/customer/<phone>): 90% of the window wide instead of a narrow 980px column, in the
+   admin app's look (square corners, a grey title bar on each card). Only that page: it is the one page whose header
+   has the "Open chat" link (a[data-open-inbox]). Same content, links and buttons. */
+.wrap:has(a[data-open-inbox]) { width: 90%; max-width: none; padding: 28px 0 48px; gap: 20px; }
+.wrap:has(a[data-open-inbox]) .grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.wrap:has(a[data-open-inbox]) .card { border-radius: 0; padding: 0 20px 18px; box-shadow: none; border-color: #dee2e6; }
+.wrap:has(a[data-open-inbox]) .card > h2 {
+  margin: 0 -20px 16px; padding: 12px 20px; font-size: 16px; font-weight: 600;
+  background: #f7f8fa; border-bottom: 1px solid #dee2e6;
+}
+.wrap:has(a[data-open-inbox]) .btn { border-radius: 0; }
+.wrap:has(a[data-open-inbox]) .facts { gap: 10px 20px; }
+.wrap:has(a[data-open-inbox]) .hero { padding: 0 0 4px; }
+@media (max-width: 700px) {
+  .wrap:has(a[data-open-inbox]) { width: 94%; }
+}
