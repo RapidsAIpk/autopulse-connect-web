@@ -2,3 +2,14 @@
    Tailwind is wired like the example app, WITHOUT its preflight reset (that would restyle every page). */
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+
+/* Show/hide password button (src/lib/passwordToggle.ts, src/components/auth/PasswordInput.tsx). */
+.password-wrap { position: relative; display: block; }
+.password-wrap > input { width: 100%; padding-right: 40px; }
+.password-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.password-toggle:hover { color: var(--text); }
+.password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

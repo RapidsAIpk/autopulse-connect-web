@@ -11,6 +11,7 @@ export function PageShell({
   theme = true,
   stylesheet = "/assets/styles.css?v=129",
   robots,
+  headScript,
   children,
 }: {
   bodyClass?: string;
@@ -18,6 +19,8 @@ export function PageShell({
   theme?: boolean;
   stylesheet?: string;
   robots?: string;
+  /** Small inline script that runs in <head> before the first paint. */
+  headScript?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -31,6 +34,7 @@ export function PageShell({
           // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
           <Script src="/assets/theme.js?v=1" strategy="beforeInteractive" />
         ) : null}
+        {headScript ? <script dangerouslySetInnerHTML={{ __html: headScript }} /> : null}
         <link rel="stylesheet" href={stylesheet} />
       </head>
       <body className={bodyClass}>

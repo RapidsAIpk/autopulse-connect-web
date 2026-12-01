@@ -1,0 +1,40 @@
+/* Side menu, reference style (desktop only; the phone bottom bar is unchanged): solid white panel, each icon in a
+   light square tile, charcoal icons, larger dark labels, and the open page shown in blue (icon + label) instead of a
+   filled pill. Same buttons, names and order as before. The expand / collapse button stays at the bottom. */
+@media (min-width: 861px) {
+  .app.rail-open { grid-template-columns: 248px minmax(0, 1fr); }
+
+  .app .rail {
+    gap: 4px; padding: 14px 10px 12px;
+    background: var(--panel); backdrop-filter: none; border-right: 1px solid var(--line);
+    --rail-ico: #36454f; /* charcoal */
+    --rail-tile: #f3f4f6;
+  }
+  :root:not([data-theme="light"]) .app .rail { --rail-ico: #cbd5e1; --rail-tile: var(--panel-2); } /* charcoal would vanish on the dark panel */
+
+  .app .rail .rail-logo { box-shadow: none; border-radius: 8px; }
+  .app.rail-open .rail .rail-top { padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+
+  /* Menu rows (every side-menu button, expand / collapse included, so it matches the others). */
+  .app .rail .rail-btn { width: 46px; height: 46px; border-radius: 8px; color: var(--text); box-shadow: none; background: transparent; }
+  .app.rail-open .rail .rail-btn { width: 100%; height: 50px; gap: 14px; padding: 0 8px; border-radius: 8px; }
+  .app .rail .rail-btn svg,
+  .app .rail .rail-btn[data-view] svg {
+    box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border-radius: 6px;
+    background: var(--rail-tile); color: var(--rail-ico); opacity: 1; flex: none; transition: background .15s, color .15s;
+  }
+  .app .rail .rail-btn .rail-label { font-size: 16px; font-weight: 500; color: var(--text); }
+
+  /* Hover: label and icon turn blue, tile tints. */
+  .app .rail .rail-btn:hover { background: transparent; }
+  .app .rail .rail-btn:hover .rail-label { color: var(--accent); }
+  .app .rail .rail-btn:hover svg { color: var(--accent); background: var(--accent-soft); }
+
+  /* Open page: blue icon and label, no pill and no side bar. */
+  .app .rail .rail-btn[data-view].active { background: transparent; box-shadow: none; color: var(--accent); }
+  .app .rail .rail-btn[data-view].active::before { display: none; }
+  .app .rail .rail-btn[data-view].active .rail-label { color: var(--accent); font-weight: 600; }
+  .app .rail .rail-btn[data-view].active svg { color: var(--accent); background: var(--accent-soft); }
+
+  .app .rail .rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+}

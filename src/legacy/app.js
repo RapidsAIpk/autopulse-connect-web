@@ -492,7 +492,7 @@ const VIEW_META = {
   pages: ["Pages", "Your dealership page and staff pages, with QR codes to share"],
   activity: ["Activity", "Audit trail and system status"],
   settings: ["Settings", "Your account, AI switches, e-mails and alerts"],
-  stores: ["Stores", "Every dealership: contacts, subscription, leads, and admin tools"],
+  stores: ["Dealers","Every dealership: contacts, subscription, leads, and admin tools"],
   faqs: ["FAQs", "Answers to common questions, from AutoPulse"],
   support: ["Support", "Questions and requests to AutoPulse, with the answers"],
 };
@@ -921,18 +921,19 @@ function channelComingSoon(id) {
   return Boolean(rows.length && row && !row.connected);
 }
 
-/** "Coming soon" on the WhatsApp number panel (AutoPulse admins) while WhatsApp/SMS are not set up. */
+/** WhatsApp number panel (AutoPulse admins): the store can always be chosen; a note says when WhatsApp/SMS are not
+ *  connected on this app yet (the choice then applies as soon as they are). */
 function syncComingSoon() {
   const panel = $("number-binding");
   if (!panel) return;
   const soon = channelComingSoon("twilio") && channelComingSoon("sms");
   let el = panel.querySelector(".coming-soon");
   if (!el) {
-    el = h("p", { class: "callout coming-soon" }, h("b", { text: "Coming soon. " }), "WhatsApp and SMS are not connected on this app yet. The website chat works as usual.");
+    el = h("p", { class: "callout coming-soon" }, h("b", { text: "Not connected yet. " }), "WhatsApp and SMS are not connected on this app yet. You can still choose the store now: it applies as soon as they are.");
     panel.querySelector("h3")?.after(el);
   }
   el.hidden = !soon;
-  for (const c of panel.querySelectorAll("select, button, input")) c.disabled = soon;
+  for (const c of panel.querySelectorAll("select, button, input")) c.disabled = false;
 }
 
 function renderAiPlatforms() {

@@ -1,0 +1,206 @@
+/* Sign-in, sign-up and request-a-demo look (dark navy gradient page, one centred card, transparent inputs).
+   Visual only. Scoped to html.auth-dark, which (auth)/layout.tsx sets before the first paint on /login, /signup
+   and /demo, so the dark page shows at once; forgot/reset/contact are unchanged. */
+
+html.auth-dark body.login-page {
+  --ap-ink: #ffffff;
+  --ap-soft: #b9c0dc;
+  --ap-link: #7fb2ff;
+  --ap-line: rgba(120, 140, 210, 0.28);
+  --ap-input: #e9eefc;
+  --ap-input-ink: #0b1030;
+  --ap-button: #e9eefc;
+  --text: var(--ap-ink);
+  --muted: var(--ap-soft);
+  --accent: var(--ap-link);
+
+  color: var(--ap-ink);
+  background-color: #01031a;
+  background-image:
+    radial-gradient(60vw 45vh at 100% 100%, rgba(150, 30, 20, 0.28), transparent 70%),
+    linear-gradient(180deg, #020419 0%, #03062a 55%, #050a38 100%);
+
+  /* One centred card: the side panel is not shown, the card's own logo is. */
+  & .login-shell {
+    width: min(480px, 100%);
+    grid-template-columns: 1fr;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  & .login-brand { display: none; }
+
+  & .login-card {
+    padding: 34px 32px 32px;
+    gap: 8px;
+    border: 1px solid var(--ap-line);
+    border-radius: 3px;
+    background-color: rgba(3, 6, 32, 0.82);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  }
+  & .login-wordmark-mobile {
+    display: block;
+    width: 158px;
+    margin: 0 0 22px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  & .login-card h1 {
+    color: var(--ap-ink);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  & .login-card .muted,
+  & .login-card .hint,
+  & .login-card .fineprint,
+  & .login-card .optional { color: var(--ap-soft); }
+  & .login-card a:not(.btn),
+  & .login-card .field-link,
+  & .login-card .link-btn { color: var(--ap-link); }
+
+  & .login-card form { gap: 16px; margin-top: 18px; }
+  & .field { gap: 8px; }
+  & .field > span {
+    color: var(--ap-ink);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  & .login-card textarea,
+  & .login-card input:not([type=checkbox]):not([type=radio]) {
+    height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--ap-line);
+    border-radius: 2px;
+    background-color: transparent;
+    color: var(--ap-ink);
+    font-size: 14px;
+    box-shadow: none;
+  }
+  & .login-card textarea { height: auto; min-height: 84px; padding: 12px 16px; }
+  & .login-card textarea:hover:not(:focus),
+  & .login-card input:not([type=checkbox]):not([type=radio]):hover:not(:focus) { border-color: rgba(185, 192, 220, 0.6); }
+  & .login-card textarea:focus,
+  & .login-card input:not([type=checkbox]):not([type=radio]):focus {
+    border-color: var(--ap-link);
+    box-shadow: 0 0 0 3px rgba(127, 178, 255, 0.25);
+  }
+  & .login-card input::placeholder { color: #7d86ab; font-weight: 400; letter-spacing: normal; }
+  /* Browser autofill (saved e-mail / password): Chrome paints its own light background, which can't be overridden
+     directly, so it is covered with an inset shadow in the card's dark colour and the text is kept white. Written
+     with the same :not() chain as the input rule above (and for hover / focus) so it wins over that rule's
+     box-shadow: none and the focus ring; on focus the ring is drawn on top. The long transition stops the light
+     background from flashing in. */
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill),
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill):hover {
+    -webkit-text-fill-color: var(--ap-ink);
+    caret-color: var(--ap-ink);
+    box-shadow: 0 0 0 1000px #03061f inset;
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
+  & .login-card input:not([type=checkbox]):not([type=radio]):is(:-webkit-autofill, :autofill):focus {
+    -webkit-text-fill-color: var(--ap-ink);
+    caret-color: var(--ap-ink);
+    box-shadow: 0 0 0 1000px #03061f inset, 0 0 0 3px rgba(127, 178, 255, 0.25);
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
+  & .login-card .code-input { height: 52px; }
+  & .password-wrap > input { padding-right: 48px; }
+  & .password-toggle { right: 10px; color: var(--ap-soft); }
+  & .password-toggle:hover { color: var(--ap-ink); }
+
+  & .login-card .btn {
+    height: 44px;
+    border-radius: 2px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  & .login-card .btn-primary,
+  & .login-card .btn-primary:hover {
+    border: 0;
+    color: var(--ap-input-ink);
+    background: var(--ap-button);
+    box-shadow: none;
+  }
+  & .login-card .btn-primary:hover { filter: brightness(1.04); }
+  & .login-card .btn:not(.btn-primary) {
+    border: 1px solid var(--ap-line);
+    color: var(--ap-ink);
+    background: transparent;
+  }
+  & .login-card .btn:not(.btn-primary):hover { border-color: rgba(185, 192, 220, 0.6); background: rgba(255, 255, 255, 0.04); }
+
+  & .auth-or { color: var(--ap-soft); }
+  & .auth-or::before,
+  & .auth-or::after { background: var(--ap-line); }
+
+  & .signup-preview {
+    border: 1px solid var(--ap-line);
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  & .preview-empty { color: var(--ap-soft); }
+  & .preview-makes .chip { border-color: var(--ap-line); color: var(--ap-ink); background: transparent; }
+
+  & .auth-footer a { color: var(--ap-soft); }
+  & .auth-footer a:hover { color: var(--ap-ink); }
+
+  @media (max-width: 760px) {
+    & .login-card { padding: 28px 22px; }
+  }
+}
+
+/* The page background is painted from <html>: let it grow with tall pages so the gradient does not repeat. */
+html.auth-dark {
+  height: auto;
+  min-height: 100%;
+}
+
+/* Sign-up: fields two per row (name | e-mail, phone | dealership, password | confirm), then the password hint
+   and the website full width. One per row, in the form's own order, on phones. */
+html.auth-dark body.login-page:has(#signup-form) {
+  & .login-shell { width: min(560px, 100%); }
+  & #signup-form { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  & #signup-form > .field:has([name="name"]) { order: 1; }
+  & #signup-form > .field:has([name="email"]) { order: 2; }
+  & #signup-form > .field:has([name="phone"]) { order: 3; }
+  & #signup-form > .field:has([name="dealershipName"]) { order: 4; }
+  & #signup-form > .field:has([name="password"]) { order: 5; }
+  & #signup-form > .field:has([name="confirm"]) { order: 6; }
+  & #signup-form > .hint { order: 7; grid-column: 1 / -1; margin-top: -6px; }
+  & #signup-form > .field:has([name="website"]) { order: 8; grid-column: 1 / -1; }
+  & #signup-form > .form-error { order: 9; grid-column: 1 / -1; }
+  & #signup-form > .btn { order: 10; grid-column: 1 / -1; }
+
+  @media (max-width: 560px) {
+    & #signup-form { grid-template-columns: 1fr; }
+    & #signup-form > * { order: 0 !important; }
+  }
+}
+
+/* Request a demo and Contact us: the short fields sit two per row, website/message full width (one per row on phones). */
+html.auth-dark body.login-page:has(#enquiry-form) {
+  & .login-shell { width: min(560px, 100%); }
+  & #enquiry-form { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  & #enquiry-form > :is(.field:has([name="website"]), .field:has(textarea), .form-error, .notice, .btn) { grid-column: 1 / -1; }
+
+  @media (max-width: 560px) {
+    & #enquiry-form { grid-template-columns: 1fr; }
+  }
+}
+
+/* Contact us: the side panel's text, shown in the card under the heading (formPlaceholders.ts showBrandTextInCard). */
+html.auth-dark .auth-intro {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--ap-soft);
+  font-size: 14px;
+
+  & p { margin: 0; }
+}
