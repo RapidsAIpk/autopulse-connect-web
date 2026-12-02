@@ -3885,6 +3885,8 @@ async function init() {
   }
   state.aiPhotoUrl = me.aiPhotoUrl || "";
   $("me-name").textContent = me.user.displayName;
+  document.getElementById("me-menu-name")?.replaceChildren(me.user.displayName || "");
+  document.getElementById("me-menu-email")?.replaceChildren(me.user.email || "");
   $("me-role").textContent = accountKind() === "member" ? (me.user.role === "manager" ? "Manager" : "Agent")
     : { superadmin: "AutoPulse", dealer: "Dealer", owner: "Owner", staff: "Staff", agency: "Agency" }[accountKind()] || me.user.role;
   $("me-avatar").replaceChildren(dpImg(staffDpSrc(me.user.role), "", me.user.displayName));
