@@ -81,7 +81,7 @@ function paintSources() {
   box.setAttribute("role", "group");
   box.replaceChildren(
     h("span", { class: "muted", text: "Cars from:" }),
-    tick("feed", "AutoPulse feed", data.feedLocked, data.feedLocked ? "AutoPulse CRM dealers always keep their AutoPulse feed" : "Cars from the AutoPulse car feed (read-only)"),
+    tick("feed", "AutoPulse feed", data.feedLocked, data.feedLocked ? "This dealership's inventory comes from AutoPulse CRM, so it keeps its AutoPulse feed. AutoPulse can disconnect its inventory source from the CRM (Dealers → Actions)." : "Cars from the AutoPulse car feed (read-only)"),
     tick("own", "My own cars", false, "Cars you add here"),
   );
   box.hidden = false;

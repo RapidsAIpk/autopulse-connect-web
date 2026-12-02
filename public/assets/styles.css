@@ -1688,6 +1688,12 @@ input[type="color"], .field input[type="color"], .address-grid .field input[type
 .ctl-row input { margin-top: 3px; }
 .ctl-row span { display: grid; gap: 2px; }
 .ctl-row em { font-style: normal; font-size: 12px; color: var(--text-2); }
+.ctl-row.is-disabled { opacity: .7; cursor: default; }
+/* AutoPulse CRM connection form: which password each person uses after sign-in is connected again */
+.crm-people { display: grid; gap: 8px; }
+.crm-person { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.crm-choices { display: flex; flex-wrap: wrap; gap: 12px; }
+.crm-choice { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; cursor: pointer; }
 #controls-dialog { width: min(560px, calc(100vw - 24px)); }
 .paused-screen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .paused-card { max-width: 440px; text-align: center; display: grid; gap: 12px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }

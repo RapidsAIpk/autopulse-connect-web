@@ -23,6 +23,8 @@ const NOTICES: Record<string, ["notice" | "error", string]> = {
   linkedin: ["error", "LinkedIn sign-in did not finish. Try again, or use your e-mail and password."],
   disabled: ["error", "This account is turned off. Contact your administrator."],
   notconnected: ["error", "Your dealership isn't subscribed to AutoPulse Connect. Please contact AutoPulse."],
+  connectpassword: ["error", "Sign in with your e-mail and AutoPulse Connect password. Your AutoPulse CRM account does not sign you in to Connect."],
+  crmteam: ["error", "You are not on this dealership's AutoPulse Connect team yet. Ask your manager or AutoPulse to add you."],
 };
 
 function noticeFrom(params: URLSearchParams): ["notice" | "error", string] | null {
