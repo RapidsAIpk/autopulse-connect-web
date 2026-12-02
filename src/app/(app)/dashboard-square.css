@@ -645,3 +645,102 @@ body.app-page :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .profile-photo, .logo-p
    page itself scrolls. Wide screens keep a sideways scroll only if the table is wider than the panel. */
 #view-activity .activity-grid > .panel:first-child { display: block; max-height: none; }
 #view-activity .activity-grid > .panel:first-child .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
+
+/* Settings page, profile-settings layout (reference): a "Settings" card on the left with the section buttons as a
+   vertical menu (icon + name; the chosen one dark), and the chosen section's panels on the right, one per row, each
+   with a white title bar. Square corners. Same buttons, panels, fields and text; app.js still switches the sections.
+   When there is only one section (menu hidden by app.js), the panels use the full width. Narrow screens: stacked. */
+#view-settings:not([hidden]) { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+#view-settings:has(> #settings-tabs[hidden]) { grid-template-columns: minmax(0, 1fr); }
+
+#view-settings > #settings-tabs {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; padding: 0 0 14px;
+  overflow: visible; background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  position: sticky; top: 0;
+}
+#view-settings > #settings-tabs::before {
+  content: "Settings"; display: block; margin: 0 0 10px; padding: 16px 20px;
+  font-size: 17px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line);
+}
+#view-settings > #settings-tabs .seg-btn {
+  display: flex; align-items: center; gap: 12px; margin: 0 14px; padding: 11px 16px; min-height: 0;
+  font-size: 14.5px; font-weight: 500; color: var(--muted); text-align: left; white-space: normal; background: none; box-shadow: none;
+}
+#view-settings > #settings-tabs .seg-btn[hidden] { display: none; }
+#view-settings > #settings-tabs .seg-btn:hover { color: var(--text); background: var(--panel-2); }
+#view-settings > #settings-tabs .seg-btn.active { color: #fff; background: #36454f; font-weight: 600; box-shadow: none; }
+:root:not([data-theme="light"]) #view-settings > #settings-tabs .seg-btn.active { background: var(--chb-1, #0271b3); }
+#view-settings > #settings-tabs .stab-ico {
+  flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Right: the panels one per row, full width (instead of two newspaper-style columns). */
+#view-settings > .settings-grid { columns: 1; min-width: 0; }
+#view-settings .settings-grid > .panel.pad { margin-bottom: 24px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
+#view-settings .settings-grid > .panel.pad > h3:first-child,
+#view-settings .settings-grid > .panel.pad > .panel-head-row:first-child {
+  margin: 0 -20px 20px; padding: 18px 20px; font-size: 17px; font-weight: 600; color: var(--muted);
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+#view-settings .settings-grid > .panel.pad > .panel-head-row:first-child h3 { font-size: 17px; font-weight: 600; color: var(--muted); }
+#view-settings .field > span { color: var(--text); font-size: 14.5px; font-weight: 500; }
+
+/* My profile: the photo centred and larger, its upload / remove buttons and hint centred under it. */
+#view-settings #profile-panel .profile-photo-row { flex-direction: column; justify-content: center; text-align: center; gap: 12px; margin: 4px 0 24px; }
+#view-settings #profile-panel .profile-photo { width: 104px; height: 104px; }
+#view-settings #profile-panel .profile-photo-row .stack-tight { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+#view-settings #profile-panel .profile-photo-row .hint { flex-basis: 100%; }
+
+@media (max-width: 900px) {
+  #view-settings:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #view-settings > #settings-tabs { position: static; }
+}
+
+/* Settings → My account: a menu of buttons (My profile | Time zone | My template details | Change password) above the
+   panels; one panel shows at a time (src/lib/chatWidgetTabs.ts). Shown only on the My account section. */
+#view-settings .settings-grid[data-active="account"] > .cw-tabs[data-stab="account"]:not([hidden]),
+#view-settings .settings-grid[data-active="site"] > .cw-tabs[data-stab="site"]:not([hidden]) {
+  display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 16px; padding: 0 12px;
+  background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+#view-settings .settings-grid .cw-tab {
+  height: 52px; padding: 0 18px; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--muted); font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer;
+}
+#view-settings .settings-grid .cw-tab:hover { color: var(--text); }
+#view-settings .settings-grid .cw-tab.on { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
+#view-settings .settings-grid .cw-tab[hidden] { display: none; }
+#view-settings .settings-grid.has-tabs > .panel.cw-off { display: none !important; }
+/* The one panel shown uses the full width (the "narrow" ones too). */
+#view-settings .settings-grid.has-tabs > .panel:is([data-stab="account"], [data-stab="site"]) { max-width: none; }
+/* …placed inside the shown panel's title bar, on the right (title stays on the left), like the reference. The bar
+   sits over the panel's top edge; the title bar is given a fixed height so both line up. When the panel area is narrower than 820px: back above the panel. */
+#view-settings .settings-grid.has-tabs { container-type: inline-size; position: relative; }
+@container (min-width: 820px) {
+  #view-settings .settings-grid[data-active="account"] > .cw-tabs[data-stab="account"]:not([hidden]) {
+    position: absolute; top: 1px; right: 1px; z-index: 1; height: 60px; margin: 0; padding: 0 8px;
+    flex-wrap: nowrap; background: none; border: 0; box-shadow: none;
+  }
+  #view-settings .settings-grid[data-active="account"] > .cw-tabs[data-stab="account"] .cw-tab { height: 60px; padding: 0 16px; white-space: nowrap; }
+  #view-settings .settings-grid.has-tabs > .panel[data-stab="account"] > h3:first-child {
+    display: flex; align-items: center; gap: 8px; height: 61px; padding-top: 0; padding-bottom: 0; padding-right: 590px;
+    white-space: nowrap; overflow: hidden;
+  }
+}
+/* AutoPulse site: the same, its buttons in the shown panel's title bar on the right. It has more buttons (Global
+   settings, App web address, Messaging permissions, Billing, LinkedIn sign-in), so this needs a wider panel area;
+   narrower, they sit above the panel. Only the shown buttons count, so fewer for accounts that see fewer panels. */
+@container (min-width: 1060px) {
+  #view-settings .settings-grid[data-active="site"] > .cw-tabs[data-stab="site"]:not([hidden]) {
+    position: absolute; top: 1px; right: 1px; z-index: 1; height: 60px; margin: 0; padding: 0 8px;
+    flex-wrap: nowrap; background: none; border: 0; box-shadow: none;
+  }
+  #view-settings .settings-grid[data-active="site"] > .cw-tabs[data-stab="site"] .cw-tab { height: 60px; padding: 0 14px; white-space: nowrap; }
+  #view-settings .settings-grid.has-tabs > .panel[data-stab="site"] > h3:first-child {
+    display: flex; align-items: center; gap: 8px; height: 61px; padding-top: 0; padding-bottom: 0; padding-right: 800px;
+    white-space: nowrap; overflow: hidden;
+  }
+}
+
+/* Settings menu: no "?" button at its end (help.js adds one to #settings-tabs); the panels' own "?" icons stay. */
+#view-settings > #settings-tabs > .help-q { display: none !important; }

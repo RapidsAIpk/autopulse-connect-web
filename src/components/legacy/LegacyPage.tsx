@@ -12,6 +12,7 @@ import { addVisitorCardIcons } from "@/lib/visitorCardIcons";
 import { addStoreRowActions } from "@/lib/storeRowActions";
 import { addTeamRowActions } from "@/lib/teamRowActions";
 import { addChatWidgetTabs } from "@/lib/chatWidgetTabs";
+import { addSettingsNavIcons } from "@/lib/settingsNavIcons";
 import appMarkup from "@/legacy/markup/app";
 import signupMarkup from "@/legacy/markup/signup";
 import forgotMarkup from "@/legacy/markup/forgot";
@@ -60,6 +61,7 @@ export function LegacyPage({ name }: { name: LegacyPageName }) {
       addStoreRowActions(document);
       addTeamRowActions(document);
       addChatWidgetTabs(document);
+      addSettingsNavIcons(document);
       addUserMenu(document); // before app.js starts, so it wires the moved buttons where they now are
     }
   }, [name]);
