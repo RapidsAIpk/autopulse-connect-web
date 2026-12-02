@@ -246,8 +246,36 @@ function adfChip(sentAt, error) {
   return sentAt ? ["✓ Sent to CRM", "ok"] : error ? ["CRM e-mail failed", "danger"] : ["CRM e-mail waiting", "warn"];
 }
 
+/** Opens a pop-up straight away with "Loading…" (closes again on fail()). Not when it is already open. */
+function dialogLoading(dialogId, bodyId, actionsId, titleId, title) {
+  const { h, $ } = ui;
+  const dlg = $(dialogId);
+  if (!dlg || dlg.open) return () => {};
+  if (!dlg.dataset.loadingWired) {
+    dlg.dataset.loadingWired = "1";
+    dlg.addEventListener("close", () => { if (dlg.classList.contains("is-loading")) dlg.dataset.loadingClosed = "1"; });
+  }
+  delete dlg.dataset.loadingClosed;
+  if (titleId) $(titleId).textContent = title;
+  $(bodyId).replaceChildren(h("div", { class: "dlg-loading", role: "status" }, h("span", { class: "dlg-spinner", "aria-hidden": "true" }), h("span", { text: "Loading…" })));
+  $(actionsId).replaceChildren(h("button", { class: "btn", value: "close" }, "Close"));
+  dlg.classList.add("is-loading");
+  dlg.showModal();
+  return () => { if (dlg.classList.contains("is-loading")) { dlg.classList.remove("is-loading"); if (dlg.open) dlg.close(); } };
+}
+const recordLoading = (title) => dialogLoading("record-dialog", "record-body", "record-actions", "record-title", title);
+const carLoading = () => dialogLoading("car-dialog", "car-body", "car-actions", "", "");
+/** True when the person closed the pop-up while it was loading: then it is not opened again. */
+function loadingCancelled(dlg) {
+  const closed = Boolean(dlg.dataset.loadingClosed);
+  delete dlg.dataset.loadingClosed;
+  dlg.classList.remove("is-loading");
+  return closed;
+}
+
 function showRecord(title, nodes, { phone } = {}) {
   const { h, $ } = ui;
+  if (loadingCancelled($("record-dialog"))) return;
   $("record-title").textContent = title;
   $("record-body").replaceChildren(...nodes.filter(Boolean));
   const rich = nodes.some((n) => n?.classList?.contains("rc-head"));
@@ -365,9 +393,11 @@ function paintCars(t, data) {
 const CAR = "M4 16v-4l2-5h12l2 5v4M4 16h16M4 16v2h3v-2M17 16v2h3v-2M7.5 13h.01M16.5 13h.01";
 
 async function openCar(leadId) {
+  const fail = carLoading();
   try {
     showCar(await ui.api(`/api/leads/${leadId}/vehicle`));
   } catch (error) {
+    fail();
     ui.toast(error.message, "error");
   }
 }
@@ -375,6 +405,7 @@ async function openCar(leadId) {
 /** Car pop-up shared by Leads and Vehicles. `extra` goes above the car, `actions` before Close. */
 function showCar(data, { extra = [], actions = [] } = {}) {
   const { h, $ } = ui;
+  if (loadingCancelled($("car-dialog"))) return;
     const v = data.vehicle || {};
     const snap = data.snapshot || {};
     const nodes = [];
@@ -467,6 +498,7 @@ function paintLeads(t, data) {
 
 async function viewLead(id) {
   const { h } = ui;
+  const fail = recordLoading("Lead details");
   try {
     const { lead } = await ui.api(`/api/leads/${id}`);
     const v = lead.vehicle || {};
@@ -501,6 +533,7 @@ async function viewLead(id) {
     ], { phone: lead.chatKey });
     reload(tables.leads);
   } catch (error) {
+    fail();
     ui.toast(error.message, "error");
   }
 }
@@ -562,6 +595,7 @@ function paintAppointments(t, data) {
 async function viewAppointment(row) {
   const { h } = ui;
   // The full record: the same person's other phones / e-mails and the conversation id (the list row has less).
+  recordLoading("Booking details");
   const full = await ui.api(`/api/appointments/${row.id}`).then((r) => r.appointment).catch(() => null);
   const appt = { ...row, ...(full || {}) };
   const when = [prettyDay(appt.bookingDate), time12(appt.bookingTime)].filter(Boolean).join(" at ");
@@ -716,6 +750,7 @@ function paintConversations(t, data) {
 
 async function viewTranscript(phone) {
   const { h } = ui;
+  const fail = recordLoading("Chat history");
   try {
     const { chat, messages } = await ui.api(`/api/conversations/${encodeURIComponent(phone)}/transcript`);
     const who = (m) => (m.direction === "in" ? (chat.name || "Customer") : m.sender === "bot" ? "AI" : m.sender === "system" ? "Note" : (m.agentName || "Staff"));
@@ -738,6 +773,7 @@ async function viewTranscript(phone) {
         h("div", { class: "transcript-body", text: m.type === "text" ? m.body : /^event:/.test(m.type || "") ? String(m.body || "").replace(/^\[event:[^\]]*\]\s*/, "") : `[${m.type}] ${m.body || ""}` }))))),
     ], { phone });
   } catch (error) {
+    fail();
     ui.toast(error.message, "error");
   }
 }
@@ -819,6 +855,7 @@ async function copyLink(url) {
 
 async function openStockCar(vin) {
   const { h } = ui;
+  const fail = carLoading();
   try {
     const store = tables.veh.filters.store;
     const data = await ui.api(`/api/vehicles/${encodeURIComponent(vin)}${store ? `?store=${encodeURIComponent(store)}` : ""}`);
@@ -844,6 +881,7 @@ async function openStockCar(vin) {
       ] : [],
     });
   } catch (error) {
+    fail();
     ui.toast(error.message, "error");
   }
 }

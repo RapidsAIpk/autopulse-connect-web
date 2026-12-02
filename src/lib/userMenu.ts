@@ -63,4 +63,39 @@ export function addUserMenu(root: Document) {
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !menu.hidden) { setOpen(false); trigger.focus(); }
   });
+
+  moveTopbarItemsOnPhones(root, head);
+}
+
+/**
+ * Phones and tablets (≤860px) only: the top bar has room for the account picture alone, so the other top-bar items
+ * (dealership picker, "Enable live calls", "Calls ready", connection status) move into this dropdown, under the
+ * name and e-mail. They are the SAME elements (ids, handlers, hidden states unchanged), put back in their exact
+ * place in the top bar when the window is desktop size again. Desktop never changes.
+ */
+function moveTopbarItemsOnPhones(root: Document, head: HTMLElement) {
+  const items = [".topbar-right > .dealer-switch", "#enable-calls-btn", "#call-ready", "#conn"]
+    .map((sel) => root.querySelector<HTMLElement>(sel))
+    .filter((el): el is HTMLElement => Boolean(el));
+  if (!items.length) return;
+  const box = root.createElement("div");
+  box.className = "me-extra";
+  // Where each one goes back to.
+  const marks = items.map((el) => {
+    const mark = root.createComment("top-bar item");
+    el.before(mark);
+    return mark;
+  });
+  const phone = window.matchMedia("(max-width: 860px)");
+  const place = () => {
+    if (phone.matches) {
+      box.append(...items);
+      if (!box.isConnected) head.after(box);
+    } else {
+      items.forEach((el, i) => marks[i].after(el));
+      box.remove();
+    }
+  };
+  phone.addEventListener("change", place);
+  place();
 }

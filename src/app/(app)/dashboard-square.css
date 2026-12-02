@@ -744,3 +744,186 @@ body.app-page :not(.dp, .dp-slot, .dp-wrap, .dp-channel, .profile-photo, .logo-p
 
 /* Settings menu: no "?" button at its end (help.js adds one to #settings-tabs); the panels' own "?" icons stay. */
 #view-settings > #settings-tabs > .help-q { display: none !important; }
+
+/* View pop-ups (lead, booking, chat history, car): shown at once while the record loads (scripts/leads-loading.mjs). */
+.dialog.is-loading .dlg-loading { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 220px; color: var(--muted); font-size: 14.5px; }
+body.app-page .dialog .dlg-spinner { width: 22px; height: 22px; border: 3px solid var(--line-2); border-top-color: var(--chb-1, #0271b3); border-radius: 50% !important; animation: dlg-spin 0.8s linear infinite; }
+@keyframes dlg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dialog .dlg-spinner { animation-duration: 2.4s; } }
+
+/* ======================================================================================================================
+   Responsive: tablets and phones. The app's own phone layout (≤860px: side menu becomes the bottom bar, panels stack,
+   the inbox shows one side at a time) stays; this only adapts the redesign added in this file. Nothing is hidden and
+   no text changes: tables scroll sideways instead of squeezing, button rows scroll instead of wrapping, and the
+   Settings menu becomes a scrolling row. Same data and buttons everywhere.
+   ==================================================================================================================== */
+
+/* Tables: keep columns readable (they scroll sideways inside their box when the screen is narrower). */
+body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 1100px) {
+  body.app-page .table-wrap > table:has(> tbody:is(#dash-leads, #leads-body, #appts-body, #veh-body, #convs-body,
+    #visitors-body, #stores-body, #users-body, #enq-body, #audit-body)) { min-width: 720px; }
+  body.app-page .table-wrap > table:has(> tbody:is(#leads-body, #appts-body, #veh-body, #convs-body, #visitors-body,
+    #stores-body, #users-body, #enq-body, #audit-body)) th { white-space: nowrap; }
+}
+@media (max-width: 860px) {
+  body.app-page .table-wrap > table:has(> tbody:is(#dash-leads, #leads-body, #appts-body, #veh-body, #convs-body,
+    #visitors-body, #stores-body, #users-body, #enq-body, #audit-body)) :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
+}
+
+/* Section buttons (Website chat, Store, Settings → My account / AutoPulse site) on phones and tablets: arranged as a
+   grid of buttons that fits the screen (wraps onto more rows) instead of one row that runs off the side. The chosen
+   one is filled blue. Same buttons, same order. */
+@media (max-width: 900px) {
+  .view.has-tabs > .cw-tabs,
+  #view-settings .settings-grid[data-active="account"] > .cw-tabs[data-stab="account"]:not([hidden]),
+  #view-settings .settings-grid[data-active="site"] > .cw-tabs[data-stab="site"]:not([hidden]) {
+    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px;
+    position: static !important; height: auto !important; margin: 0 0 14px !important; padding: 0 !important;
+    border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible;
+  }
+  .view.has-tabs .cw-tab,
+  #view-settings .settings-grid .cw-tab {
+    height: auto !important; min-height: 42px; margin: 0; padding: 8px 12px !important; white-space: normal !important;
+    line-height: 1.25; text-align: center; font-size: 14px; font-weight: 600; color: var(--text);
+    border: 1px solid var(--line-2) !important; background: var(--panel);
+  }
+  .view.has-tabs .cw-tab:hover,
+  #view-settings .settings-grid .cw-tab:hover { border-color: var(--chb-1, #0271b3) !important; color: var(--chb-1, #0271b3); background: var(--panel); }
+  .view.has-tabs .cw-tab.on,
+  #view-settings .settings-grid .cw-tab.on {
+    color: #fff !important; background: var(--chb-1, #0271b3) !important; border-color: var(--chb-1, #0271b3) !important;
+  }
+  .view.has-tabs .cw-tab[hidden],
+  #view-settings .settings-grid .cw-tab[hidden] { display: none; }
+  /* The panel's own title shows again in full (it no longer shares its bar with the buttons). */
+  #view-settings .settings-grid.has-tabs > .panel > h3:first-child { padding-right: 16px !important; height: auto !important; white-space: normal !important; }
+}
+
+/* Settings: the left menu card becomes a grid of its buttons (icon + name) above the panels, same buttons. */
+@media (max-width: 900px) {
+  #view-settings > #settings-tabs {
+    position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px;
+    padding: 10px; overflow: visible;
+  }
+  #view-settings > #settings-tabs::before { display: none; }
+  #view-settings > #settings-tabs .seg-btn { margin: 0; padding: 10px 12px; white-space: normal; line-height: 1.25; border: 1px solid var(--line); }
+  #view-settings > #settings-tabs .seg-btn.active { border-color: transparent; }
+  #view-settings > #settings-tabs .seg-btn[hidden] { display: none; }
+  #view-settings .settings-grid > .panel.pad > h3:first-child,
+  #view-settings .settings-grid > .panel.pad > .panel-head-row:first-child { padding: 14px 16px; margin: 0 -16px 16px; }
+  #view-settings .settings-grid > .panel.pad { padding: 0 16px 16px; }
+}
+
+/* Other button rows of the app (filters, view switches like People / Cars): wrap onto a second line on small screens
+   instead of running off the side. */
+@media (max-width: 860px) {
+  body.app-page .main .seg:not(#settings-tabs) { display: flex; flex-wrap: wrap; max-width: 100%; height: auto; }
+  body.app-page .main .seg:not(#settings-tabs) .seg-btn { flex: 1 1 auto; }
+}
+
+/* User menu: never wider than the screen. */
+@media (max-width: 560px) {
+  .me-dropdown { max-width: calc(100vw - 20px); }
+}
+
+/* Cards with a corner icon: a bit less room for the icon on small screens so the numbers fit. */
+@media (max-width: 560px) {
+  :is(#view-inbox, #view-appointments, #view-conversations) .stat-ico { width: 28px; height: 28px; }
+  #view-visitors .vis-cards .dash-card { padding-right: 42px; }
+}
+
+/* Latest leads "View more", Dealers quick actions, team icons: keep their row on one line and let the table scroll. */
+@media (max-width: 860px) {
+  #view-stores .row-quick, #view-team #users-body .actions { flex-wrap: nowrap; }
+}
+
+/* Pop-ups (lead, booking, chat history, car, visitor): nearly full screen on phones. */
+@media (max-width: 560px) {
+  .dialog.record-dialog, .dialog.car-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
+}
+
+/* Dashboard number cards (icon + number): tighter on phones, where they sit two per row. */
+@media (max-width: 560px) {
+  #view-dashboard .dash-card { padding: 14px; column-gap: 10px; }
+  #view-dashboard .dash-more-row { justify-content: center; }
+}
+
+/* Phones: page guide cards ("Who is visiting your website" and the others) — the text uses the full width and the
+   "How it works" button goes under it, instead of the button squeezing the text into a thin column. */
+@media (max-width: 760px) {
+  body.app-page .view .guide { flex-wrap: wrap !important; }
+  body.app-page .view .guide .guide-text { flex: 1 1 calc(100% - 60px); min-width: 0; }
+  body.app-page .view .guide .guide-help { margin-left: 0 !important; flex: 1 1 100%; justify-content: center; }
+}
+
+/* Phones and tablets: Inbox platform buttons (All platforms, WhatsApp, SMS, Messenger, Instagram, Website) arranged
+   in a grid that fits the screen (3 per row, 2 on small phones) instead of a row that runs off the side. Same
+   buttons, icons and colours; the chosen one stays highlighted. */
+@media (max-width: 860px) {
+  #view-inbox .channel-bar {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; overflow: visible; padding: 4px;
+  }
+  #view-inbox .channel-bar .tab {
+    flex: none; min-width: 0; justify-content: center; padding: 8px 6px; font-size: 12.5px; gap: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #view-inbox .channel-bar .tab[hidden] { display: none; }
+}
+@media (max-width: 380px) {
+  #view-inbox .channel-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Visitors page: every row of its layout is as tall as its content (the page scrolls), so on small screens the
+   panels are never squeezed flat with their lists spilling over the number cards below. Same layout as above. */
+#view-visitors:not([hidden]) { grid-template-rows: repeat(4, max-content); }
+@media (max-width: 1180px) { #view-visitors:not([hidden]) { grid-template-rows: repeat(5, max-content); } }
+@media (max-width: 760px) { #view-visitors:not([hidden]) { grid-template-rows: repeat(6, max-content); } }
+#view-visitors #visitors-cars-panel, #view-visitors #visitors-kinds-panel { overflow: visible; }
+
+/* Settings on phones and tablets: the menu and the panels stacked right under each other (no empty band between
+   them); each row is as tall as its content and the page scrolls. Desktop unchanged. */
+@media (max-width: 900px) {
+  #view-settings:not([hidden]) { align-content: start; grid-auto-rows: max-content; grid-template-rows: none; gap: 14px; }
+}
+
+/* Dealers table on phones and tablets: the Action column is a normal column that scrolls with its row, like the
+   other tables (the old sticky right edge sat on top of the other columns there). Desktop keeps it pinned. */
+@media (max-width: 1100px) {
+  #view-stores .stores-table th:last-child,
+  #view-stores .stores-table td:last-child { position: static; box-shadow: none; z-index: auto; }
+}
+
+/* Inbox: while a chat is opening (scripts/inbox-loading.mjs) — the clicked chat row is marked blue with a small
+   spinner, and the chat side is covered by "Loading chat…" so the click is answered at once. */
+#view-inbox .contact.opening { position: relative; background: color-mix(in srgb, var(--chb-1, #0271b3) 10%, var(--panel)); }
+#view-inbox .contact.opening::after {
+  content: ""; position: absolute; top: 50%; right: 12px; width: 16px; height: 16px; margin-top: -8px;
+  border: 2px solid var(--line-2); border-top-color: var(--chb-1, #0271b3); border-radius: 50% !important;
+  animation: dlg-spin 0.8s linear infinite;
+}
+#view-inbox .thread-panel.chat-opening { position: relative; }
+#view-inbox .thread-panel.chat-opening::before {
+  content: "Loading chat…"; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+  color: var(--muted); font-size: 14.5px; background: color-mix(in srgb, var(--panel) 82%, transparent);
+}
+
+/* Dashboard number cards on phones: icon and number on the top row, then the name, the detail line and the "Open …"
+   link across the full card width (left-aligned), so nothing is squeezed into a narrow column or cut off. Two per
+   row; one per row on the smallest phones. Same cards, text and links. */
+@media (max-width: 560px) {
+  #view-dashboard .dash-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "ico value" "label label" "sub sub" "go go";
+    align-items: center; row-gap: 4px; text-align: left; padding: 14px;
+  }
+  #view-dashboard .dash-card-ico { width: 38px; height: 38px; }
+  #view-dashboard .dash-card-ico svg { width: 18px; height: 18px; }
+  #view-dashboard .dash-card > strong { justify-self: end; font-size: 26px; line-height: 1.1; }
+  #view-dashboard .dash-card > span { margin-top: 8px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+  #view-dashboard .dash-card > em { margin-top: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+  #view-dashboard .dash-card > .go { margin-top: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
+}
+@media (max-width: 340px) {
+  #view-dashboard .dash-cards { grid-template-columns: minmax(0, 1fr); }
+}
