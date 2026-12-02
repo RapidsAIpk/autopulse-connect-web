@@ -1308,15 +1308,27 @@ async function loadOlderMessages(button) {
   }
 }
 
+/** Shows that a chat is opening (the clicked row and the chat side); returns the function that clears it. */
+function showChatOpening() {
+  const row = document.activeElement?.closest?.(".contact") || null;
+  const panel = document.querySelector(".thread-panel");
+  row?.classList.add("opening");
+  panel?.classList.add("chat-opening");
+  return () => { row?.classList.remove("opening"); panel?.classList.remove("chat-opening"); };
+}
+
 async function openContact(phone) {
   let data;
+  const opened = showChatOpening();
   try {
     data = await api(`/api/contacts/${encodeURIComponent(phone)}`);
   } catch (error) {
+    opened();
     // Say why the chat did not open (not allowed, gone, offline) and stay on the chat that is open now.
     toast(error?.message || "This chat could not be opened.", "error");
     return;
   }
+  opened();
   const { contact, messages } = data;
   if (state.active?.phone !== contact?.phone) journeyAction("chat.open", { chat: String(contact?.phone || phone) });
   state.active = contact;

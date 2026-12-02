@@ -10,6 +10,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyLeadsLoading } from "./leads-loading.mjs";
+import { applyInboxLoading } from "./inbox-loading.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OLD = path.resolve(here, "../../autopulse-connect-hub/public");
@@ -98,6 +100,8 @@ for (const file of MODULES) {
   }
   // The admin "Stores" screen is called "Dealers" (page title here; menu button in patchAppMarkup; texts in stores.js).
   if (file === "app.js") src = src.replace('stores: ["Stores", ', 'stores: ["Dealers", ');
+  // Inbox: opening a chat shows "Loading chat…" at once (scripts/inbox-loading.mjs).
+  if (file === "app.js") src = applyInboxLoading(src);
   // User menu (src/lib/userMenu.ts): its header shows the signed-in name and e-mail, filled in with the top bar's name.
   if (file === "app.js") {
     src = src.replace(
@@ -117,6 +121,8 @@ for (const file of MODULES) {
       '["Page", chat.pageUrl, { type: "url", wide: true }]',
       '["Page", chat.pageUrl ? h("span", { class: "rc-val-row rc-page" }, h("a", { class: "btn btn-sm rc-act rc-page-btn", href: /^https?:/i.test(chat.pageUrl) ? chat.pageUrl : `https://${chat.pageUrl}`, target: "_blank", rel: "noopener noreferrer" }, "🔗 Open page")) : chat.pageUrl, { wide: true }]',
     );
+    // View buttons: the pop-up opens at once with "Loading…" (scripts/leads-loading.mjs).
+    src = applyLeadsLoading(src);
   }
   const fetches = (src.match(/\bfetch\(/g) || []).length;
   src = src.replace(/\bfetch\(/g, "legacyFetch(");

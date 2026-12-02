@@ -56,3 +56,18 @@
 .me-head span { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-head span:empty { display: none; }
 .me-head + .me-sep { margin-top: 2px; }
+
+/* Phones and tablets: the top-bar items moved into the menu (src/lib/userMenu.ts), shown in full as rows under the
+   name and e-mail. Desktop never has them here. */
+.me-extra { display: grid; gap: 8px; padding: 4px 16px 10px; }
+.me-extra .dealer-switch { display: grid; gap: 4px; width: 100%; }
+.me-extra .dealer-switch span { display: inline !important; color: var(--muted); font-size: 12.5px; }
+.me-extra .dealer-switch select { width: 100% !important; max-width: none; }
+.me-extra .dealer-switch[hidden], .me-extra [hidden] { display: none !important; }
+.me-extra .conn { justify-self: start; }
+.me-extra #conn-label { display: inline !important; }
+.me-extra .btn { justify-self: stretch; }
+@media (max-width: 860px) {
+  .me-dropdown { min-width: min(280px, calc(100vw - 20px)); }
+  .topbar-right { gap: 6px; }
+}

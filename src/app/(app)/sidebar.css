@@ -38,3 +38,75 @@
 
   .app .rail .rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
+
+/* ---- Phones and tablets (≤860px): the side menu as a drawer opened from the ☰ button (src/lib/mobileMenu.ts) ----
+   Replaces the side-scrolling bottom bar. Same buttons, icons, names, badges and order; the active page in blue.
+   Desktop is unchanged (the ☰ button is hidden there). */
+.mnav-btn, .mnav-backdrop, .mnav-close { display: none; }
+@media (max-width: 860px) {
+  body.app-page .app { grid-template-rows: minmax(0, 1fr); }
+
+  .mnav-btn {
+    display: inline-grid; place-items: center; flex: none; position: relative; width: 40px; height: 40px; padding: 0;
+    border: 1px solid var(--line-2); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .mnav-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .mnav-btn.has-badge::after {
+    content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50% !important;
+    background: var(--danger); box-shadow: 0 0 0 2px var(--panel);
+  }
+  .topbar > .mnav-btn + div { flex: 1 1 auto; min-width: 0; }
+  .topbar > .mnav-btn + div h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* The drawer. */
+  body.app-page .app > .rail {
+    order: 0; position: fixed; z-index: 1000; top: 0; bottom: 0; left: 0; width: min(290px, 84vw);
+    flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px;
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); overflow-x: hidden; overflow-y: auto;
+    background: var(--panel); border-top: 0; border-right: 1px solid var(--line); backdrop-filter: none;
+    box-shadow: 0 0 40px rgba(15, 23, 42, 0.28);
+    transform: translateX(-105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s;
+  }
+  body.app-page .app.mnav-open > .rail { transform: none; visibility: visible; transition: transform .22s ease; }
+  .mnav-backdrop { position: fixed; inset: 0; z-index: 999; background: rgba(15, 23, 42, 0.45); }
+  .app.mnav-open > .mnav-backdrop { display: block; }
+
+  /* Rows: icon tile + name, full width (also when the desktop "expanded" setting is on). */
+  body.app-page .app .rail .rail-btn {
+    flex: none; width: 100%; height: 48px; display: flex; align-items: center; justify-content: flex-start;
+    gap: 14px; padding: 0 8px; color: var(--text); background: transparent; box-shadow: none;
+  }
+  body.app-page .app .rail .rail-btn[hidden] { display: none; }
+  body.app-page .app .rail .rail-btn svg {
+    box-sizing: border-box; flex: none; width: 34px; height: 34px; padding: 7px; background: #f3f4f6; color: #36454f; opacity: 1;
+  }
+  :root:not([data-theme="light"]) body.app-page .app .rail .rail-btn svg { background: var(--panel-2); color: #cbd5e1; }
+  body.app-page .app .rail .rail-label { display: inline; order: 1; font-size: 15.5px; font-weight: 500; color: inherit; }
+  body.app-page .app .rail .rail-badge { position: static; order: 2; margin-left: auto; box-shadow: none; }
+  body.app-page .app .rail .rail-btn[data-view].active { color: var(--accent); background: transparent; }
+  body.app-page .app .rail .rail-btn[data-view].active::before { display: none; }
+  body.app-page .app .rail .rail-btn[data-view].active .rail-label { font-weight: 600; }
+  body.app-page .app .rail .rail-btn[data-view].active svg { color: var(--accent); background: var(--accent-soft); }
+  body.app-page .app .rail .rail-sep { margin: 6px 4px; }
+  body.app-page .app .rail .rail-spacer { display: none; }
+  /* The desktop expand / collapse button does nothing in the drawer. */
+  body.app-page .app .rail .rail-toggle { display: none !important; }
+
+  /* The bottom bar is gone, so pop-up messages no longer need to clear it. */
+  .toasts { bottom: 14px; }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  body.app-page .app > .rail { transition: none; }
+}
+
+/* ✕ close button at the top right of the drawer (src/lib/mobileMenu.ts). */
+@media (max-width: 860px) {
+  body.app-page .app .rail > .mnav-close {
+    display: inline-grid; place-items: center; flex: none; align-self: flex-end; width: 40px; height: 40px;
+    margin: -4px -2px 6px 0; padding: 0; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  body.app-page .app .rail > .mnav-close:hover { color: var(--accent); border-color: var(--accent); }
+  body.app-page .app .rail > .mnav-close svg {
+    width: 20px; height: 20px; padding: 0; background: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
+  }
+}
