@@ -98,6 +98,13 @@ for (const file of MODULES) {
   }
   // The admin "Stores" screen is called "Dealers" (page title here; menu button in patchAppMarkup; texts in stores.js).
   if (file === "app.js") src = src.replace('stores: ["Stores", ', 'stores: ["Dealers", ');
+  // User menu (src/lib/userMenu.ts): its header shows the signed-in name and e-mail, filled in with the top bar's name.
+  if (file === "app.js") {
+    src = src.replace(
+      '  $("me-name").textContent = me.user.displayName;\n',
+      '  $("me-name").textContent = me.user.displayName;\n  document.getElementById("me-menu-name")?.replaceChildren(me.user.displayName || "");\n  document.getElementById("me-menu-email")?.replaceChildren(me.user.email || "");\n',
+    );
+  }
   if (file === "stores.js") {
     src = src
       .replace('text: "No stores match these filters."', 'text: "No dealers match these filters."')

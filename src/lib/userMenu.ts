@@ -31,13 +31,19 @@ export function addUserMenu(root: Document) {
   menu.setAttribute("role", "menu");
   menu.hidden = true;
 
+  // Header: who is signed in (name and e-mail, filled in by app.js when it loads /api/me).
+  const head = root.createElement("div");
+  head.className = "me-head";
+  head.innerHTML = '<strong id="me-menu-name"></strong><span id="me-menu-email"></span>';
+  menu.append(head);
+
   me.replaceWith(wrap);
   const caret = root.createElement("span");
   caret.className = "me-caret";
   caret.innerHTML = CARET;
   trigger.append(me, caret);
-  groups.forEach((g, k) => {
-    if (k && g.length) menu.append(Object.assign(root.createElement("div"), { className: "me-sep", role: "separator" }));
+  groups.forEach((g) => {
+    if (g.length) menu.append(Object.assign(root.createElement("div"), { className: "me-sep", role: "separator" }));
     for (const btn of g) {
       btn.setAttribute("role", "menuitem");
       menu.append(btn);

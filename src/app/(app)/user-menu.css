@@ -45,3 +45,14 @@
   .app.rail-open .me-dropdown .rail-label { display: inline; }
   .app.rail-open .me-dropdown .rail-btn { width: 100%; padding: 9px 16px; justify-content: flex-start; }
 }
+
+/* Before src/lib/userMenu.ts moves them into the dropdown, the server-rendered page still has these buttons in the
+   side menu; hide them there so they never flash on first load (once moved they are no longer inside .rail). */
+.rail :is(#help-btn, .rail-btn[data-view="faqs"], .rail-btn[data-view="support"], #theme-btn, #logout-btn) { display: none !important; }
+
+/* Header of the dropdown: the signed-in name and e-mail (src/lib/userMenu.ts, filled in by app.js). */
+.me-head { display: grid; gap: 2px; padding: 10px 16px 8px; max-width: 280px; }
+.me-head strong { color: var(--text); font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-head span { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-head span:empty { display: none; }
+.me-head + .me-sep { margin-top: 2px; }
