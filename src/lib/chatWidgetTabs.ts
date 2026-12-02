@@ -1,7 +1,7 @@
 // Section tabs: a page's panels shown one at a time, picked from a menu of buttons at the top. Display only: the
 // panels, their forms and their scripts stay as they are; the others are only hidden with a class (not the `hidden`
 // attribute, which the page's own code uses). A panel the page's code hides (e.g. not for this account) also hides
-// its button. Used on Website chat, Store, and Settings → My account / AutoPulse site.
+// its button. Used on Website chat, Store, Team, Pages, and Settings → My account / AutoPulse site.
 // Styles: src/app/(app)/dashboard-square.css (.cw-tabs).
 
 /** Website chat: widget, pop-ups, visitor tracking. */
@@ -107,6 +107,9 @@ function addTabs(root: Document, viewId: string, tabs: Array<[panel: HTMLElement
 export function addChatWidgetTabs(root: Document) {
   addTabs(root, "view-chatwidget", CHAT_TABS, "Website chat sections");
   addTabs(root, "view-store", STORE_TABS.map((id) => [id]), "Store sections");
+  // Team: Team, Departments, What each role can do. Pages: Dealership page, My page. Named by their own headings.
+  addTabs(root, "view-staff", ["team-panel", "departments-panel", "roles-panel"].map((id) => [id]), "Team sections");
+  addTabs(root, "view-pages", ["store-page-panel", "my-page-panel"].map((id) => [id]), "Pages sections");
   // Settings → My account (My profile, Time zone, My template details, Change password) and AutoPulse site (Global
   // settings, App web address, Messaging permissions, plus Billing and LinkedIn sign-in that the app adds later), one
   // panel at a time. Each bar is an item of its section itself (data-stab), so it shows only on that section.

@@ -33,6 +33,15 @@ export function addMobileMenu(root: Document) {
     btn.setAttribute("aria-expanded", String(open));
   };
   btn.addEventListener("click", () => setOpen(!app.classList.contains("mnav-open")));
+
+  // ✕ at the top of the drawer (phones and tablets only, like the drawer itself).
+  const close = root.createElement("button");
+  close.type = "button";
+  close.className = "mnav-close";
+  close.setAttribute("aria-label", "Close menu");
+  close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  close.addEventListener("click", () => { setOpen(false); btn.focus(); });
+  rail.prepend(close);
   backdrop.addEventListener("click", () => setOpen(false));
   // A menu item was chosen (its own handler still runs): close the drawer.
   rail.addEventListener("click", (e) => {

@@ -927,3 +927,9 @@ body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch;
 @media (max-width: 340px) {
   #view-dashboard .dash-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Team and Pages with section buttons (src/lib/chatWidgetTabs.ts): the one section shown uses the full width. */
+#view-staff.has-tabs > .page-grid,
+#view-pages.has-tabs > .page-grid { grid-template-columns: minmax(0, 1fr); }
+#view-staff.has-tabs > .page-grid > .panel,
+#view-pages.has-tabs > .page-grid > .panel { grid-column: 1 / -1; max-width: none; }

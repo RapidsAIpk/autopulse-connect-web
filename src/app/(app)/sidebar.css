@@ -42,7 +42,7 @@
 /* ---- Phones and tablets (≤860px): the side menu as a drawer opened from the ☰ button (src/lib/mobileMenu.ts) ----
    Replaces the side-scrolling bottom bar. Same buttons, icons, names, badges and order; the active page in blue.
    Desktop is unchanged (the ☰ button is hidden there). */
-.mnav-btn, .mnav-backdrop { display: none; }
+.mnav-btn, .mnav-backdrop, .mnav-close { display: none; }
 @media (max-width: 860px) {
   body.app-page .app { grid-template-rows: minmax(0, 1fr); }
 
@@ -97,4 +97,16 @@
 }
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
   body.app-page .app > .rail { transition: none; }
+}
+
+/* ✕ close button at the top right of the drawer (src/lib/mobileMenu.ts). */
+@media (max-width: 860px) {
+  body.app-page .app .rail > .mnav-close {
+    display: inline-grid; place-items: center; flex: none; align-self: flex-end; width: 40px; height: 40px;
+    margin: -4px -2px 6px 0; padding: 0; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  body.app-page .app .rail > .mnav-close:hover { color: var(--accent); border-color: var(--accent); }
+  body.app-page .app .rail > .mnav-close svg {
+    width: 20px; height: 20px; padding: 0; background: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
+  }
 }
