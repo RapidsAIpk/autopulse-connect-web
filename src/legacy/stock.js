@@ -52,7 +52,9 @@ export async function loadStockPanel() {
   const src = data.sources || { feed: data.mode !== "own", own: data.mode !== "feed" };
   const intro = $("stock-intro");
   if (intro) {
-    intro.textContent = src.own && src.feed
+    intro.textContent = data.sourcesFixed
+      ? "Only cars added in Connect (the AutoPulse feed is disconnected from AutoPulse CRM). They appear in the website chat, AI replies, car pages and the list below."
+      : src.own && src.feed
       ? "This store shows the AutoPulse feed and your own cars together. Feed cars come in by themselves (read-only); add cars that are not in the feed with Add car. Every car is in the list below."
       : src.own
         ? "This store shows only the cars you add here (not the AutoPulse feed). They appear in the website chat, AI replies, car pages and the list below."
@@ -68,6 +70,7 @@ export async function loadStockPanel() {
 function paintSources() {
   const { $, h } = ctx;
   const box = $("stock-mode");
+  if (data.sourcesFixed) { box.replaceChildren(); box.hidden = true; return; } // feed disconnected: Connect cars only, no choice
   const src = data.sources || { feed: data.mode !== "own", own: data.mode !== "feed" };
   const tick = (key, label, locked, title) => {
     const input = h("input", { type: "checkbox", id: `stock-src-${key}` });
@@ -81,7 +84,7 @@ function paintSources() {
   box.setAttribute("role", "group");
   box.replaceChildren(
     h("span", { class: "muted", text: "Cars from:" }),
-    tick("feed", "AutoPulse feed", data.feedLocked, data.feedLocked ? "This dealership's inventory comes from AutoPulse CRM, so it keeps its AutoPulse feed. AutoPulse can disconnect its inventory source from the CRM (Dealers → Actions)." : "Cars from the AutoPulse car feed (read-only)"),
+    tick("feed", "AutoPulse feed", false, "Cars from the AutoPulse car feed (read-only)"),
     tick("own", "My own cars", false, "Cars you add here"),
   );
   box.hidden = false;
