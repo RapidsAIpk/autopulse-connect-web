@@ -325,15 +325,15 @@ export async function loadTeam() {
   const intro = $("team-intro");
   if (intro) {
     intro.dataset.connect ||= intro.textContent;
-    intro.textContent = data.crm && data.disconnected ? `Everyone who answers this dealership's chats. Disconnected from AutoPulse CRM: the team${data.signInHere ? " and passwords are" : " is"} managed here.`
+    intro.textContent = data.crm && data.disconnected ? "Everyone who answers this dealership's chats. Users login & team are disconnected from AutoPulse CRM: the team and passwords are managed here."
       : data.crm ? "Everyone who answers this dealership's chats: its AutoPulse CRM team, and people added in Connect only." : intro.dataset.connect;
   }
-  if (data.crm && data.disconnected && !data.signInHere) {
-    // Team sync disconnected, sign-in still from AutoPulse CRM: the team is managed here, people use their CRM login.
-    note.textContent = "This dealership's team is managed here (team sync from AutoPulse CRM is disconnected): add people, change roles and departments. People from the CRM still sign in with their AutoPulse CRM login; people added here use their e-mail and a Connect password.";
-  } else if (data.crm && data.disconnected) {
-    // Disconnected from AutoPulse CRM: the whole team and their passwords are managed here.
-    note.textContent = "This dealership is disconnected from AutoPulse CRM, so its whole team and their passwords are managed here. Everyone signs in at connect.autopulse.ai with their e-mail and a Connect password (their AutoPulse CRM password no longer works). Give someone a temporary password with More → New temporary password, then download their sign-in sheet to share.";
+  if (data.crm && data.disconnected) {
+    // Users login & team disconnected: the team starts empty; AutoPulse created the owner, who adds everyone else.
+    note.textContent = "Users login & team are disconnected from AutoPulse CRM, so this dealership's team and passwords are managed here. The owner was created by AutoPulse and adds everyone else; the people in AutoPulse CRM don't show here and can't sign in to Connect. Everyone signs in at connect.autopulse.ai with their e-mail and a Connect password. Give someone a temporary password with More → New temporary password, then download their sign-in sheet to share.";
+  } else if (data.crm && data.merged) {
+    // Reconnected after a disconnect: people on both sides were merged by e-mail; people only in the CRM are not added.
+    note.textContent = `People marked "From AutoPulse CRM" were matched with the CRM by e-mail and sign in with their CRM login (unless AutoPulse kept their Connect password); their role and departments come from the CRM. People only in the CRM are not on this team: add them with "Add person". People added in Connect only use their e-mail and a Connect password.${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
   } else if (data.crm) {
     note.textContent = `People marked "From AutoPulse CRM" are added and removed in the CRM and sign in with their CRM login; here you can set their Connect role and departments, or turn them off in Connect only. "Add person" adds someone to Connect only (they sign in with their e-mail and a Connect password).${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
   }
