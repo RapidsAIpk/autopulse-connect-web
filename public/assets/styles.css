@@ -1694,6 +1694,9 @@ input[type="color"], .field input[type="color"], .address-grid .field input[type
 .crm-person { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
 .crm-choices { display: flex; flex-wrap: wrap; gap: 12px; }
 .crm-choice { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; cursor: pointer; }
+.crm-resync { padding: 12px; border: 1px solid var(--accent, #3b82f6); border-radius: 12px; background: var(--panel-2); }
+.crm-counts { display: grid; gap: 4px; font-size: 14px; }
+.crm-count strong { display: inline-block; min-width: 1.6em; font-size: 16px; }
 #controls-dialog { width: min(560px, calc(100vw - 24px)); }
 .paused-screen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .paused-card { max-width: 440px; text-align: center; display: grid; gap: 12px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }

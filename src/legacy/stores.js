@@ -210,23 +210,36 @@ async function openCrmLink(s) {
     input.addEventListener("change", () => { choice[p.id] = value; });
     return h("label", { class: "crm-choice" }, input, " ", text);
   };
-  const resyncBox = h("div", { class: "crm-people", hidden: true },
+  const mergedIds = new Set((preview?.merged || []).map((p) => p.id));
+  const connectOnlyPeople = (data.people || []).filter((p) => !mergedIds.has(p.id));
+  const nameList = (people) => people.map((p) => `${p.name || p.email}${p.owner ? " (owner)" : ""}`).join(", ");
+  const count = (n, text) => h("span", { class: "crm-count" }, h("strong", { text: String(n) }), ` ${text}`);
+  const resyncBox = h("div", { class: "crm-people crm-resync", hidden: true },
     h("h4", { class: "ctl-head", text: "What happens to the team" }),
     !preview
       ? h("p", { class: "callout", text: "AutoPulse CRM can't be reached right now, so the team can't be merged. Try again in a minute." })
       : h("div", { class: "stack" },
-        h("p", { class: "hint", text: `${preview.merged.length} merged (same e-mail in Connect and the CRM) · ${preview.connectOnly} Connect only (they stay) · ${preview.crmOnly} only in the CRM (not added: they stay in the CRM and can't sign in to Connect).` }),
-        preview.merged.length ? h("p", { class: "hint", text: "For each merged person: CRM password = they sign in with AutoPulse CRM again. Keep Connect password = they keep their Connect one, and their CRM password does not sign them in to Connect." }) : null,
+        h("div", { class: "crm-counts" },
+          count(preview.merged.length, "merged (same e-mail in Connect and the CRM)"),
+          count(preview.connectOnly, "Connect only (they stay)"),
+          count(preview.crmOnly, "only in the CRM (not added, can't sign in)")),
+        preview.merged.length
+          ? h("p", { class: "hint", text: "For each merged person: CRM password = they sign in with AutoPulse CRM again. Keep Connect password = they keep their Connect one, and their CRM password does not sign them in to Connect." })
+          : h("p", { class: "callout", text: "Nobody here has the same e-mail as a person in AutoPulse CRM for this dealership, so nobody will be merged. If someone should be, check their e-mail in the CRM (and that they are under this dealership) before saving." }),
         ...preview.merged.map((p) => {
           choice[p.id] = "crm";
           return h("div", { class: "crm-person" },
             h("span", {}, h("strong", { text: p.name || p.email }), h("small", { class: "muted", text: ` ${p.email}${p.owner ? " · owner" : ""}` })),
             h("span", { class: "crm-choices" }, radio(p, "crm", "CRM password"), p.hasConnectPassword ? radio(p, "connect", "Keep Connect password") : h("small", { class: "muted", text: "no Connect password yet" })));
-        })));
+        }),
+        connectOnlyPeople.length ? h("p", { class: "hint", text: `Connect only: ${nameList(connectOnlyPeople)}.` }) : null));
 
   const paint = () => {
     ownerBox.hidden = !inputs.users.checked;
-    resyncBox.hidden = !(was.users && !inputs.users.checked);
+    const showResync = was.users && !inputs.users.checked;
+    const appears = showResync && resyncBox.hidden;
+    resyncBox.hidden = !showResync;
+    if (appears) resyncBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); // it opens under the rows: bring it into view
   };
   for (const k of Object.keys(inputs)) inputs[k].addEventListener("change", paint);
   const save = h("button", { type: "submit", class: "btn btn-primary" }, "Save");
@@ -263,7 +276,8 @@ async function openCrmLink(s) {
       if (makeOwner) {
         const made = await api(`${base}/owner`, { method: "POST", body: { name: ownerName.value.trim(), email: ownerEmail.value.trim() } });
         showOwnerSecret(s, made);
-      } else dialog.close();
+      } else if (r && on.some(([k]) => k === "users")) showResyncResult(s, r);
+      else dialog.close();
       loadStores();
     } catch (error) {
       toast(error.message, "error");
@@ -274,6 +288,28 @@ async function openCrmLink(s) {
   dialog.replaceChildren(form);
   paint();
   if (!dialog.open) dialog.showModal();
+
+  /** After users & team is connected again: who was merged with AutoPulse CRM, who stays Connect only, who was not added. */
+  function showResyncResult(store, r) {
+    const people = r.people || [];
+    const merged = people.filter((p) => p.fromCrm);
+    const connectOnly = people.filter((p) => !p.fromCrm);
+    const row = (p, tag) => h("div", { class: "crm-person" },
+      h("span", {}, h("strong", { text: p.name || p.email }), h("small", { class: "muted", text: ` ${p.email}${p.owner ? " · owner" : ""}` })),
+      h("small", { class: "muted", text: tag }));
+    dialog.replaceChildren(h("div", { class: "stack crm-people" },
+      h("h3", { text: `${store.name}: team merged with AutoPulse CRM` }),
+      h("div", { class: "crm-counts" },
+        count(merged.length, "merged"),
+        count(connectOnly.length, "Connect only"),
+        count(preview?.crmOnly ?? 0, "only in the CRM (not added)")),
+      h("h4", { class: "ctl-head", text: "Merged (From AutoPulse CRM)" }),
+      ...(merged.length ? merged.map((p) => row(p, p.signInWith === "connect" ? "Keeps Connect password" : "Signs in with CRM password"))
+        : [h("p", { class: "callout", text: "Nobody was merged: no one here has the same e-mail as a person in AutoPulse CRM for this dealership. Fix the e-mail in the CRM and they are merged at the next update (within a few minutes); open the Team page to see it." })]),
+      h("h4", { class: "ctl-head", text: "Connect only (they stay)" }),
+      ...(connectOnly.length ? connectOnly.map((p) => row(p, "Connect password")) : [h("p", { class: "hint", text: "Nobody." })]),
+      h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn btn-primary", onclick: () => dialog.close() }, "Done"))));
+  }
 
   /** The owner's temporary password, shown once, with their sign-in sheet (PDF) to share. */
   function showOwnerSecret(store, made) {
