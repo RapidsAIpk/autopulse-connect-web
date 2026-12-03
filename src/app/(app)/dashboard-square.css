@@ -1196,3 +1196,44 @@ body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch;
 }
 .row-more-menu button:hover, .row-more-menu button:focus-visible { background: var(--panel-2); outline: none; }
 .row-more-menu button.danger { color: var(--danger); }
+
+/* Activity → Errors & bugs and App logs tables (activity.js), the same look as the other tables: bold 14px column
+   names, white / grey zebra rows, roomy cells, light blue hover. Problem / Message left-aligned (long text), the
+   other columns centred; the blank last heading of Errors shows "Action", where Mark resolved (green ✓) and Reopen
+   (amber ↺) are icon buttons with a hover tooltip (src/lib/teamRowActions.ts). Same rows; a row still opens its
+   details on click. */
+#view-activity :is(.act-errors-table, .act-logs-table) { font-size: 14.5px; }
+#view-activity :is(.act-errors-table, .act-logs-table) th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; background: var(--panel);
+}
+#view-activity .act-errors-table th:last-child:empty::before { content: "Action"; }
+#view-activity :is(#act-errors-body, #act-logs-body) td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-activity :is(#act-errors-body, #act-logs-body) td[colspan] { text-align: center; color: var(--muted); }
+#view-activity .act-errors-table th:first-child, #view-activity #act-errors-body td:first-child { text-align: left; }
+#view-activity .act-logs-table th:nth-child(5), #view-activity #act-logs-body td:nth-child(5) { text-align: left; }
+#view-activity :is(#act-errors-body, #act-logs-body) tr:nth-child(odd) td { background: #eef2f8; }
+#view-activity :is(#act-errors-body, #act-logs-body) tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-activity :is(#act-errors-body, #act-logs-body) tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-activity :is(#act-errors-body, #act-logs-body) tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-activity #act-errors-body tr.act-error { cursor: pointer; }
+#view-activity #act-errors-body td:first-child { display: table-cell; }
+#view-activity #act-errors-body .act-error-title { display: block; }
+#view-activity #act-errors-body td:first-child small, #view-activity #act-errors-body td:nth-child(2) small { display: block; margin-top: 3px; }
+#view-activity #act-errors-body td:nth-child(2) .tag { display: inline-block; }
+#view-activity #act-errors-body .btn.team-ico {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; display: inline-grid; place-items: center; --ic: var(--chb-1);
+  color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent);
+}
+#view-activity #act-errors-body .btn.team-ico:hover { color: #fff; background: var(--ic); }
+#view-activity #act-errors-body .btn.team-ico svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+#view-activity #act-errors-body .btn.team-ico.enable { --ic: var(--c-green); }
+#view-activity #act-errors-body .btn.team-ico.disable { --ic: var(--c-amber); }
+@media (max-width: 1100px) {
+  #view-activity .table-wrap > :is(.act-errors-table, .act-logs-table) { min-width: 760px; }
+}
+@media (max-width: 860px) {
+  #view-activity :is(.act-errors-table, .act-logs-table) :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
+}
