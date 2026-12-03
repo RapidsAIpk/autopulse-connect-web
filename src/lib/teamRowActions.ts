@@ -148,6 +148,18 @@ function dotsMenus(body: Element) {
   }
 }
 
+// Activity → Errors & bugs (activity.js): "Mark resolved" / "Reopen" as icon buttons, the same way.
+const ERROR_KINDS: typeof KINDS = {
+  "Mark resolved": {
+    cls: "enable", tip: "Mark resolved",
+    icon: svg('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'),
+  },
+  Reopen: {
+    cls: "disable", tip: "Reopen",
+    icon: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/>'),
+  },
+};
+
 function enhance(body: Element, selector: string, kinds: typeof KINDS) {
   for (const btn of body.querySelectorAll<HTMLButtonElement>(selector)) {
     if (btn.classList.contains("team-ico")) continue;
@@ -174,4 +186,17 @@ export function addTeamRowActions(root: Document) {
   watch(root, "users-body", ".actions > button.btn", KINDS);
   watch(root, "enq-body", "td > button.btn", ENQUIRY_KINDS);
   watch(root, "team-body", ".row-acts > button.btn", MEMBER_KINDS);
+  // Activity builds its Errors & bugs table later (activity.js): start once it is there.
+  if (root.getElementById("act-errors-body")) watch(root, "act-errors-body", "td > button.btn", ERROR_KINDS);
+  else {
+    const view = root.getElementById("view-activity");
+    if (view) {
+      const wait = new MutationObserver(() => {
+        if (!root.getElementById("act-errors-body")) return;
+        wait.disconnect();
+        watch(root, "act-errors-body", "td > button.btn", ERROR_KINDS);
+      });
+      wait.observe(view, { childList: true, subtree: true });
+    }
+  }
 }
