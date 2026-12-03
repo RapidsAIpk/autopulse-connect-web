@@ -933,3 +933,266 @@ body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch;
 #view-pages.has-tabs > .page-grid { grid-template-columns: minmax(0, 1fr); }
 #view-staff.has-tabs > .page-grid > .panel,
 #view-pages.has-tabs > .page-grid > .panel { grid-column: 1 / -1; max-width: none; }
+
+/* Inbox chat-list filters (All, Unread, Unreplied, Promo, Human, Queue, Failed) on phones and tablets: a grid of
+   evenly sized buttons that fits the list (4 per row, 3 on small phones) instead of one cramped line where the
+   names run together. Same buttons; the chosen one stays highlighted. */
+@media (max-width: 860px) {
+  #view-inbox .list-head .tabs[role="tablist"] {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; overflow: visible;
+  }
+  #view-inbox .list-head .tabs[role="tablist"] .tab {
+    min-width: 0; padding: 7px 4px; font-size: 12.5px; text-align: center; justify-content: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #view-inbox .list-head .tabs[role="tablist"] .tab[hidden] { display: none; }
+}
+@media (max-width: 380px) {
+  #view-inbox .list-head .tabs[role="tablist"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Team → Team table (#team-body), the same look as the other tables: bold 14px column names, white / grey zebra
+   rows, roomy cells, centred columns with Name (name, title / e-mail, source pill) left-aligned; the blank last
+   heading shows "Action" like the other tables, and Edit / Turn on / More… are soft tinted buttons in one row.
+   Same rows, tags, chips and buttons (team.js paintTeam). */
+#view-staff .team-table { font-size: 14.5px; }
+#view-staff .team-table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; background: var(--panel);
+}
+#view-staff .team-table th:last-child:empty::before { content: "Action"; }
+#view-staff #team-body td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-staff .team-table th:first-child, #view-staff #team-body td:first-child { text-align: left; }
+#view-staff #team-body td[colspan] { text-align: center; }
+#view-staff #team-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-staff #team-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-staff #team-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-staff #team-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-staff #team-body .who { display: grid; gap: 2px; }
+#view-staff #team-body .who small { color: var(--muted); }
+#view-staff #team-body .who .src-pill { justify-self: start; margin-top: 4px; }
+#view-staff #team-body .chips { justify-content: center; }
+#view-staff #team-body .crm-role { display: block; margin-top: 4px; color: var(--muted); }
+#view-staff #team-body .row-acts { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+#view-staff #team-body .row-acts .btn {
+  height: 34px; min-height: 0; padding: 0 12px; border: 0; font-weight: 600; white-space: nowrap;
+  color: var(--chb-1); background: color-mix(in srgb, var(--chb-1) 14%, transparent);
+}
+#view-staff #team-body .row-acts .btn:hover { color: #fff; background: var(--chb-1); }
+#view-staff #team-body .row-acts select.btn { padding-right: 26px; color: var(--text); background-color: color-mix(in srgb, var(--text) 7%, transparent); }
+#view-staff #team-body .row-acts select.btn:hover { color: var(--text); background-color: color-mix(in srgb, var(--text) 12%, transparent); }
+@media (max-width: 1100px) {
+  #view-staff .table-wrap > .team-table { min-width: 860px; }
+}
+@media (max-width: 860px) {
+  #view-staff .team-table :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
+}
+
+/* Team → Team actions as icon tiles like the other tables (src/lib/teamRowActions.ts): Edit (blue pencil), Turn on
+   (green), Turn off (amber), New temporary password (violet key), and ⋮ for the "More…" list — its own list, laid
+   invisibly over the ⋮ icon, opens on click. Hover tooltips name each one; hover fills the tile with its colour. */
+#view-staff #team-body .row-acts .btn.team-ico {
+  width: 36px; height: 36px; padding: 0; border: 0; display: inline-grid; place-items: center; --ic: var(--chb-1);
+  color: var(--ic); background: color-mix(in srgb, var(--ic) 14%, transparent);
+}
+#view-staff #team-body .row-acts .btn.team-ico:hover { color: #fff; background: var(--ic); }
+#view-staff #team-body .row-acts .btn.team-ico svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+#view-staff #team-body .row-acts .btn.team-ico.enable { --ic: var(--c-green); }
+#view-staff #team-body .row-acts .btn.team-ico.disable { --ic: var(--c-amber); }
+#view-staff #team-body .row-acts .btn.team-ico.reset { --ic: var(--c-violet); }
+#view-staff #team-body .row-more {
+  position: relative; width: 36px; height: 36px; display: inline-grid; place-items: center; flex: none;
+  color: var(--c-slate, #5b6168); background: color-mix(in srgb, var(--c-slate, #5b6168) 14%, transparent); cursor: pointer;
+}
+#view-staff #team-body .row-more:hover, #view-staff #team-body .row-more:focus-within { color: #fff; background: var(--c-slate, #5b6168); }
+#view-staff #team-body .row-more svg { width: 18px; height: 18px; fill: currentColor; stroke: none; pointer-events: none; }
+#view-staff #team-body .row-more > select {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; font-size: 14px;
+}
+
+/* Section buttons (Team, Pages, Website chat, Store) on desktop: clearly visible — a white bar with a border, dark
+   readable names with a small gap between them, and the chosen one filled light blue with a solid blue underline.
+   Same buttons and order. (Phones and tablets keep their grid of buttons.) */
+@media (min-width: 901px) {
+  .view.has-tabs > .cw-tabs {
+    gap: 4px; padding: 6px 6px 0; background: var(--panel); border: 1px solid var(--line-2); border-bottom: 2px solid var(--line);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .view.has-tabs .cw-tab {
+    height: 44px; padding: 0 22px; color: var(--text); font-size: 14.5px; font-weight: 600; opacity: .78;
+  }
+  .view.has-tabs .cw-tab:hover { opacity: 1; color: var(--chb-1, #0271b3); background: color-mix(in srgb, var(--chb-1, #0271b3) 6%, transparent); }
+  .view.has-tabs .cw-tab.on {
+    opacity: 1; color: var(--chb-1, #0271b3); font-weight: 700; border-bottom: 3px solid var(--chb-1, #0271b3);
+    background: color-mix(in srgb, var(--chb-1, #0271b3) 10%, transparent);
+  }
+}
+
+/* The same clearly visible section menu everywhere it exists, on desktop:
+   – Activity (its own tabs from activity.js: Who's online, Errors & bugs, Audit log…): a full-width white bar,
+     dark bold names, the chosen one blue with a light blue background and a thick blue underline;
+   – Settings → My account / AutoPulse site buttons (in the panel's title bar): dark bold names, the chosen one the
+     same blue look. Same buttons, counts and order. Phones and tablets keep their own layout. */
+@media (min-width: 901px) {
+  #view-activity > .act-tabs {
+    display: flex; flex-wrap: wrap; width: auto; max-width: none; gap: 4px; padding: 6px 6px 0; margin-bottom: 16px;
+    background: var(--panel); border: 1px solid var(--line-2); border-bottom: 2px solid var(--line);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  #view-activity > .act-tabs .seg-btn {
+    height: 44px; margin-bottom: -2px; padding: 0 22px; display: inline-flex; align-items: center;
+    color: var(--text); font-size: 14.5px; font-weight: 600; opacity: .78;
+    background: none; box-shadow: none; border: 0; border-bottom: 3px solid transparent;
+  }
+  #view-activity > .act-tabs .seg-btn:hover { opacity: 1; color: var(--chb-1, #0271b3); background: color-mix(in srgb, var(--chb-1, #0271b3) 6%, transparent); }
+  #view-activity > .act-tabs .seg-btn.active,
+  #view-activity > .act-tabs .seg-btn[aria-selected="true"] {
+    opacity: 1; color: var(--chb-1, #0271b3); font-weight: 700; border-bottom-color: var(--chb-1, #0271b3);
+    background: color-mix(in srgb, var(--chb-1, #0271b3) 10%, transparent); box-shadow: none;
+  }
+
+  #view-settings .settings-grid .cw-tab { color: var(--text); font-weight: 600; opacity: .78; border-bottom-width: 3px; }
+  #view-settings .settings-grid .cw-tab:hover { opacity: 1; color: var(--chb-1, #0271b3); background: color-mix(in srgb, var(--chb-1, #0271b3) 6%, transparent); }
+  #view-settings .settings-grid .cw-tab.on {
+    opacity: 1; color: var(--chb-1, #0271b3); font-weight: 700; border-bottom-color: var(--chb-1, #0271b3);
+    background: color-mix(in srgb, var(--chb-1, #0271b3) 10%, transparent);
+  }
+}
+/* Phones and tablets: Activity's tabs as the same grid of buttons as the other section menus. */
+@media (max-width: 900px) {
+  #view-activity > .act-tabs {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; width: auto; padding: 0;
+    background: none; border: 0;
+  }
+  #view-activity > .act-tabs .seg-btn {
+    min-height: 42px; padding: 8px 12px; white-space: normal; text-align: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: var(--text); border: 1px solid var(--line-2); background: var(--panel); box-shadow: none;
+  }
+  #view-activity > .act-tabs .seg-btn.active,
+  #view-activity > .act-tabs .seg-btn[aria-selected="true"] { color: #fff; background: var(--chb-1, #0271b3); border-color: var(--chb-1, #0271b3); }
+}
+
+/* Leads → By car: "Show leads" icon (list), violet tile like the other action icons; its name shows on hover. */
+#view-leads #leads-body .icon-btn.show-leads { color: var(--c-violet); background: color-mix(in srgb, var(--c-violet) 14%, transparent); }
+#view-leads #leads-body .icon-btn.show-leads:hover { color: #fff; background: var(--c-violet); }
+
+/* Dealers table: no shadow on the pinned Action column's left edge (it showed as a pale band between Leads and
+   Action across the striped rows). The column stays pinned on desktop and takes each row's colour. */
+#view-stores .stores-table th:last-child,
+#view-stores .stores-table td:last-child { box-shadow: none; }
+
+/* Settings left menu: sub-items under My account and AutoPulse site (src/lib/settingsSubNav.ts) — indented under
+   their main item with a thin guide line, smaller text; the open one blue and bold with a blue marker. Desktop only;
+   phones and tablets keep their grid of buttons (the sub-items are hidden there). */
+#view-settings > #settings-tabs > .stab-subs {
+  display: grid; gap: 2px; margin: 2px 14px 6px 42px; padding-left: 12px; border-left: 2px solid var(--line);
+}
+#view-settings > #settings-tabs > .stab-subs[hidden] { display: none; }
+#view-settings > #settings-tabs .stab-sub {
+  position: relative; display: block; width: 100%; padding: 7px 10px; border: 0; background: none; text-align: left;
+  color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
+}
+#view-settings > #settings-tabs .stab-sub[hidden] { display: none; }
+#view-settings > #settings-tabs .stab-sub:hover { color: var(--text); background: var(--panel-2); }
+#view-settings > #settings-tabs .stab-sub.on { color: var(--chb-1, #0271b3); font-weight: 700; background: color-mix(in srgb, var(--chb-1, #0271b3) 8%, transparent); }
+#view-settings > #settings-tabs .stab-sub.on::before {
+  content: ""; position: absolute; left: -14px; top: 6px; bottom: 6px; width: 2px; background: var(--chb-1, #0271b3);
+}
+@media (max-width: 900px) {
+  #view-settings > #settings-tabs > .stab-subs { display: none !important; }
+}
+
+/* Settings on desktop: the My account / AutoPulse site section buttons are no longer shown at the top of the panel
+   — the same sections are listed under their main item in the left menu (src/lib/settingsSubNav.ts), which still
+   uses those buttons behind the scenes. The panel's title gets its full width back. Phones and tablets keep the
+   buttons (the left sub-items are not shown there). */
+@media (min-width: 901px) {
+  #view-settings .settings-grid > .cw-tabs[data-stab] { display: none !important; }
+  #view-settings .settings-grid.has-tabs > .panel > h3:first-child { padding-right: 20px !important; height: auto !important; padding-top: 18px !important; padding-bottom: 18px !important; overflow: visible !important; }
+}
+
+/* Settings left menu: My account / AutoPulse site open and close their sub-items (src/lib/settingsSubNav.ts); a small
+   arrow at the right end shows it — pointing right when closed, down when open. Desktop only, like the sub-items. */
+@media (min-width: 901px) {
+  #view-settings > #settings-tabs > .seg-btn.has-subs::after {
+    content: ""; margin-left: auto; width: 7px; height: 7px; flex: none;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg); transition: transform .15s ease; opacity: .7;
+  }
+  #view-settings > #settings-tabs > .seg-btn.has-subs.subs-open::after { transform: rotate(45deg); margin-top: -4px; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  #view-settings > #settings-tabs > .seg-btn.has-subs::after { transition: none; }
+}
+
+/* Inbox platform bar (All platforms, WhatsApp, SMS, Messenger, Instagram, Website) in the same look as the other
+   menus: a white bar with a border, dark bold names, the chosen one blue with a light blue background and a thick
+   blue underline. Platform icons, buttons and filtering unchanged. Phones and tablets: the same colours in their
+   grid of buttons (the chosen one filled blue). */
+#view-inbox .channel-bar {
+  background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+#view-inbox .channel-bar .tab { color: var(--text); font-weight: 600; opacity: .8; }
+#view-inbox .channel-bar .tab:hover { opacity: 1; color: var(--chb-1, #0271b3); background: color-mix(in srgb, var(--chb-1, #0271b3) 6%, transparent); }
+#view-inbox .channel-bar .tab.active {
+  opacity: 1; color: var(--chb-1, #0271b3); font-weight: 700; box-shadow: none;
+  background: color-mix(in srgb, var(--chb-1, #0271b3) 10%, transparent);
+}
+@media (min-width: 861px) {
+  #view-inbox .channel-bar { padding: 6px 6px 0; gap: 4px; border-bottom: 2px solid var(--line); }
+  #view-inbox .channel-bar .tab { height: 44px; margin-bottom: -2px; font-size: 14px; border-bottom: 3px solid transparent; }
+  #view-inbox .channel-bar .tab.active { border-bottom-color: var(--chb-1, #0271b3); }
+}
+@media (max-width: 860px) {
+  #view-inbox .channel-bar .tab { border: 1px solid var(--line-2); }
+  #view-inbox .channel-bar .tab.active { color: #fff; background: var(--chb-1, #0271b3); border-color: var(--chb-1, #0271b3); }
+}
+
+/* Inbox platform bar as buttons: each platform a bordered button with a small gap between them; hover outlines it
+   in blue; the chosen one filled blue with white text. Same buttons, icons and filtering. */
+#view-inbox .channel-bar { gap: 8px !important; padding: 8px !important; border-bottom: 1px solid var(--line-2) !important; }
+#view-inbox .channel-bar .tab {
+  height: 40px !important; margin: 0 !important; padding: 0 14px; opacity: 1;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line-2) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+#view-inbox .channel-bar .tab:hover { color: var(--chb-1, #0271b3); border-color: var(--chb-1, #0271b3) !important; background: var(--panel); }
+#view-inbox .channel-bar .tab.active {
+  color: #fff; background: var(--chb-1, #0271b3); border-color: var(--chb-1, #0271b3) !important;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--chb-1, #0271b3) 35%, transparent);
+}
+/* Icons on the blue chosen button: a white tile behind each so the platform logo stays clear. */
+#view-inbox .channel-bar .tab.active .ico { background: #fff; padding: 2px; box-sizing: content-box; }
+@media (max-width: 860px) {
+  #view-inbox .channel-bar { gap: 6px !important; padding: 6px !important; }
+  #view-inbox .channel-bar .tab { height: 38px !important; padding: 0 6px; }
+}
+
+/* Inbox platform bar: a light grey background behind the white platform buttons (dark theme: a slightly lighter
+   panel shade). */
+#view-inbox .channel-bar { background: #eef2f8; }
+:root:not([data-theme="light"]) #view-inbox .channel-bar { background: var(--panel-2); }
+
+/* Inbox platform bar: a neutral grey clearly different from the page's light blue-grey background, with a matching
+   border, so the bar reads as its own strip behind the white buttons. */
+#view-inbox .channel-bar { background: #dde1e7 !important; border-color: #c9ced6 !important; }
+:root:not([data-theme="light"]) #view-inbox .channel-bar { background: #2a313b !important; border-color: #3a424e !important; }
+
+/* Team ⋮ menu (src/lib/teamRowActions.ts): the row's own list stays out of sight (it no longer catches the tap, so
+   phones do not open their bottom sheet); a small menu opens right under ⋮ with the same options. */
+#view-staff #team-body .row-more > select { pointer-events: none; }
+#view-staff #team-body .row-more:focus-visible { outline: 2px solid var(--chb-1, #0271b3); outline-offset: 2px; }
+#view-staff #team-body .row-more.open { color: #fff; background: var(--c-slate, #5b6168); }
+.row-more-menu {
+  position: fixed; z-index: 2000; min-width: 210px; max-width: calc(100vw - 16px); padding: 6px 0;
+  background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+.row-more-menu button {
+  display: block; width: 100%; padding: 10px 16px; border: 0; background: none; text-align: left;
+  color: var(--text); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap;
+}
+.row-more-menu button:hover, .row-more-menu button:focus-visible { background: var(--panel-2); outline: none; }
+.row-more-menu button.danger { color: var(--danger); }

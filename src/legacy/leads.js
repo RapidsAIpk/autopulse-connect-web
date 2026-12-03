@@ -382,7 +382,7 @@ function paintCars(t, data) {
     h("td", {}, unlistedBadge(row.vehicleUnlistedAt) || h("span", { class: "muted", text: "On the lot" })),
     actionButtons(
       iconButton("View car", CAR, () => openCar(row.leadId)),
-      h("button", { type: "button", class: "btn btn-sm", onclick: () => { t.vin = row.vin; t.page = 1; setLeadsMode("people"); loadLeads(); } }, "Show leads"),
+      iconButton("Show leads", "M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01", () => { t.vin = row.vin; t.page = 1; setLeadsMode("people"); loadLeads(); }, "show-leads"),
     ),
   )) : [emptyRow(columns.length, "No leads with a car yet.")]));
   $("leads-count").textContent = countText(t, data.total, data.items.length).replace("records", "cars");

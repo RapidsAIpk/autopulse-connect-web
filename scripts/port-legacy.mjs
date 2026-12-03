@@ -123,6 +123,8 @@ for (const file of MODULES) {
     );
     // View buttons: the pop-up opens at once with "Loading…" (scripts/leads-loading.mjs).
     src = applyLeadsLoading(src);
+    // Leads → By car: "Show leads" as an icon button like "View car" (same click; its name shows on hover).
+    src = src.replace("h(\"button\", { type: \"button\", class: \"btn btn-sm\", onclick: () => { t.vin = row.vin; t.page = 1; setLeadsMode(\"people\"); loadLeads(); } }, \"Show leads\"),", () => "iconButton(\"Show leads\", \"M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01\", () => { t.vin = row.vin; t.page = 1; setLeadsMode(\"people\"); loadLeads(); }, \"show-leads\"),");
   }
   const fetches = (src.match(/\bfetch\(/g) || []).length;
   src = src.replace(/\bfetch\(/g, "legacyFetch(");
