@@ -1237,3 +1237,27 @@ body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch;
 @media (max-width: 860px) {
   #view-activity :is(.act-errors-table, .act-logs-table) :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
 }
+
+/* Activity → Outside services table (#out-body, stores.js), the same look as the other tables: bold 14px column
+   names, white / grey zebra rows, roomy cells, light blue hover; Call (long addresses) left-aligned, the other
+   columns centred. Failed calls keep their light red row so they still stand out. Same rows and text. */
+#view-activity #outbound-panel .table { font-size: 14.5px; }
+#view-activity #outbound-panel .table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; background: var(--panel);
+}
+#view-activity #out-body td { padding: 14px 16px; border-bottom: 0; color: var(--text); text-align: center; vertical-align: middle; }
+#view-activity #out-body td.records-empty { color: var(--muted); }
+#view-activity #outbound-panel .table th:nth-child(3), #view-activity #out-body td.out-call { text-align: left; }
+#view-activity #out-body tr:nth-child(odd) td { background: #eef2f8; }
+#view-activity #out-body tr:nth-child(even) td { background: var(--panel); }
+:root:not([data-theme="light"]) #view-activity #out-body tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.04); }
+#view-activity #out-body tr.out-fail td { background: color-mix(in srgb, var(--danger) 8%, var(--panel)); }
+#view-activity #out-body tr:hover td { background: color-mix(in srgb, var(--chb-1) 8%, var(--panel)); }
+#view-activity #out-body td .muted { margin-top: 4px; font-size: 12.5px; }
+@media (max-width: 1100px) {
+  #view-activity #outbound-panel .table-wrap > .table { min-width: 720px; }
+}
+@media (max-width: 860px) {
+  #view-activity #outbound-panel .table :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
+}
