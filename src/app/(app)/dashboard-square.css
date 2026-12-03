@@ -1261,3 +1261,32 @@ body.app-page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch;
 @media (max-width: 860px) {
   #view-activity #outbound-panel .table :is(th, td) { padding: 10px 12px; font-size: 13.5px; }
 }
+
+/* Activity → Audit log, as activity.js now builds it (its own tab, a Store column, filters under the title):
+   – the title on the left and its filters (store, action, From / To, person) in the top right corner, one row;
+   – the table in the same look as the other tables: bold 14px column names, centred over centred values in every
+     column (Time, User, Store, Action, Target, IP), so each heading sits right above its values. Same rows and
+     filters. */
+#view-activity [data-act-tab="audit"]:not([hidden]) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; max-height: none;
+}
+#view-activity [data-act-tab="audit"] > * { grid-column: 1 / -1; }
+#view-activity [data-act-tab="audit"] > h3 { grid-column: 1; margin: 0; }
+#view-activity [data-act-tab="audit"] > #audit-filters {
+  grid-column: 2; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0;
+}
+#view-activity [data-act-tab="audit"] > #audit-filters ~ * { margin-top: 14px; }
+#view-activity [data-act-tab="audit"] .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; }
+
+#view-activity [data-act-tab="audit"] .table { font-size: 14.5px; }
+#view-activity [data-act-tab="audit"] .table th {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center !important; white-space: nowrap;
+  position: static; background: var(--panel);
+}
+#view-activity #audit-body td { text-align: center !important; }
+@media (max-width: 900px) {
+  #view-activity [data-act-tab="audit"]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #view-activity [data-act-tab="audit"] > #audit-filters { grid-column: 1; justify-self: stretch; justify-content: flex-start; margin-top: 10px; }
+  #view-activity [data-act-tab="audit"] .table-wrap > .table { min-width: 820px; }
+}
