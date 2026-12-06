@@ -1697,6 +1697,9 @@ input[type="color"], .field input[type="color"], .address-grid .field input[type
 .crm-resync { padding: 12px; border: 1px solid var(--accent, #3b82f6); border-radius: 12px; background: var(--panel-2); }
 .crm-counts { display: grid; gap: 4px; font-size: 14px; }
 .crm-count strong { display: inline-block; min-width: 1.6em; font-size: 16px; }
+.crm-reset { margin-top: 4px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.crm-reset summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+.crm-reset[open] summary { margin-bottom: 8px; }
 #controls-dialog { width: min(560px, calc(100vw - 24px)); }
 .paused-screen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .paused-card { max-width: 440px; text-align: center; display: grid; gap: 12px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
