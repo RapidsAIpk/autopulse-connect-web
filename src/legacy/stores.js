@@ -191,13 +191,15 @@ async function openCrmLink(s) {
     return h("label", { class: "ctl-row" }, inputs[k], h("span", {}, h("strong", { text: label }), h("em", { text: help })));
   });
 
-  // The owner: made here while users & team is disconnected and the store has none.
+  // The owner: made here while users & team is disconnected and the store has none. An owner copied from AutoPulse
+  // CRM (the dealer account) is hidden when users & team is disconnected, so it doesn't count: a new owner is needed.
+  const keptOwner = data.owner && !data.owner.crmCopy ? data.owner : null;
   const ownerName = h("input", { type: "text", name: "ownerName", maxlength: "80", placeholder: "Owner's full name", autocomplete: "off" });
   const ownerEmail = h("input", { type: "email", name: "ownerEmail", maxlength: "120", placeholder: "Owner's e-mail (they sign in with it)", autocomplete: "off" });
   const ownerBox = h("div", { class: "crm-people", hidden: true },
     h("h4", { class: "ctl-head", text: "Owner of this dealership" }),
-    data.owner
-      ? h("p", { class: "hint", text: `${data.owner.name} (${data.owner.email}) is the owner. Give them a new temporary password in Team & passwords.` })
+    keptOwner
+      ? h("p", { class: "hint", text: `${keptOwner.name} (${keptOwner.email}) is the owner. Give them a new temporary password in Team & passwords.` })
       : h("div", { class: "stack" },
         h("p", { class: "hint", text: "The team starts empty. Make the owner: they get a temporary password (shown once, with a sign-in sheet to share), choose their own at first sign-in, and add the rest of the team." }),
         ownerName, ownerEmail,
@@ -236,7 +238,7 @@ async function openCrmLink(s) {
         connectOnlyPeople.length ? h("p", { class: "hint", text: `Connect only: ${nameList(connectOnlyPeople)}.` }) : null));
 
   // Users & team disconnected and no owner yet: the owner must be made in the same Save (nobody could sign in otherwise).
-  const needsOwner = () => inputs.users.checked && !data.owner;
+  const needsOwner = () => inputs.users.checked && !keptOwner;
   const ownerReady = () => ownerName.value.trim().length >= 2 && Boolean(ownerEmail.value.trim()) && ownerEmail.checkValidity();
   const paint = () => {
     const ownerAppears = inputs.users.checked && ownerBox.hidden;
