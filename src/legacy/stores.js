@@ -200,7 +200,8 @@ async function openCrmLink(s) {
       ? h("p", { class: "hint", text: `${data.owner.name} (${data.owner.email}) is the owner. Give them a new temporary password in Team & passwords.` })
       : h("div", { class: "stack" },
         h("p", { class: "hint", text: "The team starts empty. Make the owner: they get a temporary password (shown once, with a sign-in sheet to share), choose their own at first sign-in, and add the rest of the team." }),
-        ownerName, ownerEmail));
+        ownerName, ownerEmail,
+        h("p", { class: "hint crm-owner-required", text: "Required: Save stays off until the owner's name and a valid e-mail are entered." })));
 
   // Resync preview: merged / Connect only / CRM only, and the password choice for each merged person.
   const preview = data.mergePreview;
@@ -234,14 +235,23 @@ async function openCrmLink(s) {
         }),
         connectOnlyPeople.length ? h("p", { class: "hint", text: `Connect only: ${nameList(connectOnlyPeople)}.` }) : null));
 
+  // Users & team disconnected and no owner yet: the owner must be made in the same Save (nobody could sign in otherwise).
+  const needsOwner = () => inputs.users.checked && !data.owner;
+  const ownerReady = () => ownerName.value.trim().length >= 2 && Boolean(ownerEmail.value.trim()) && ownerEmail.checkValidity();
   const paint = () => {
+    const ownerAppears = inputs.users.checked && ownerBox.hidden;
     ownerBox.hidden = !inputs.users.checked;
+    if (ownerAppears && needsOwner()) { ownerBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); ownerName.focus({ preventScroll: true }); }
+    save.disabled = needsOwner() && !ownerReady();
+    save.title = save.disabled ? "Enter the owner's name and e-mail first" : "";
     const showResync = was.users && !inputs.users.checked;
     const appears = showResync && resyncBox.hidden;
     resyncBox.hidden = !showResync;
     if (appears) resyncBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); // it opens under the rows: bring it into view
   };
   for (const k of Object.keys(inputs)) inputs[k].addEventListener("change", paint);
+  ownerName.addEventListener("input", paint);
+  ownerEmail.addEventListener("input", paint);
   const save = h("button", { type: "submit", class: "btn btn-primary" }, "Save");
   const form = h("form", { class: "stack", method: "dialog" },
     h("h3", { text: `AutoPulse CRM connection: ${s.name}` }),
@@ -254,11 +264,8 @@ async function openCrmLink(s) {
     const parts = Object.fromEntries(CRM_PARTS.map(([k]) => [k, inputs[k].checked]));
     const off = CRM_PARTS.filter(([k]) => parts[k] && !was[k]);
     const on = CRM_PARTS.filter(([k]) => !parts[k] && was[k]);
-    const makeOwner = parts.users && !data.owner && (ownerName.value.trim() || ownerEmail.value.trim());
-    if (parts.users && !data.owner && !makeOwner && off.some(([k]) => k === "users")) {
-      if (!await confirmDialog({ title: "No owner yet", text: "The team starts empty and nobody can sign in until you make the owner. Save without an owner? (You can open this form again to make one.)", okLabel: "Save anyway" })) return;
-    }
-    if (makeOwner && (!ownerName.value.trim() || !ownerEmail.checkValidity() || !ownerEmail.value.trim())) { toast("Enter the owner's name and a valid e-mail", "warn"); return; }
+    const makeOwner = needsOwner();
+    if (makeOwner && !ownerReady()) { toast("Enter the owner's name and a valid e-mail", "warn"); return; }
     if (on.some(([k]) => k === "users") && !preview) { toast("AutoPulse CRM can't be reached, so the team can't be merged. Try again in a minute.", "error"); return; }
     if (!off.length && !on.length && !makeOwner) { dialog.close(); return; }
     const lines = [
@@ -273,8 +280,16 @@ async function openCrmLink(s) {
       const base = `/api/admin/stores/${encodeURIComponent(s.id)}`;
       const r = (off.length || on.length) ? await api(`${base}/crm-link`, { method: "POST", body: { parts, people: on.some(([k]) => k === "users") ? choice : undefined } }) : null;
       if (r) toast(!r.disconnected ? `${s.name} is fully connected to AutoPulse CRM again` : `${s.name}: managed in Connect now: ${partsText(r.parts)}`, "success");
+      if (r) Object.assign(was, r.parts); // saved: a second Save (e.g. after fixing the owner's e-mail) only does what is left
       if (makeOwner) {
-        const made = await api(`${base}/owner`, { method: "POST", body: { name: ownerName.value.trim(), email: ownerEmail.value.trim() } });
+        let made;
+        try {
+          made = await api(`${base}/owner`, { method: "POST", body: { name: ownerName.value.trim(), email: ownerEmail.value.trim() } });
+        } catch (error) {
+          toast(`${r ? "Saved, but the owner" : "The owner"} could not be made: ${error.message} Fix it and press Save again.`, "error");
+          loadStores();
+          return;
+        }
         showOwnerSecret(s, made);
       } else if (r && on.some(([k]) => k === "users")) showResyncResult(s, r);
       else dialog.close();
@@ -282,7 +297,7 @@ async function openCrmLink(s) {
     } catch (error) {
       toast(error.message, "error");
     } finally {
-      save.disabled = false;
+      if (dialog.contains(save)) paint();
     }
   });
   dialog.replaceChildren(form);
