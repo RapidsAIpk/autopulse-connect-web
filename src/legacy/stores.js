@@ -246,7 +246,7 @@ async function openCrmLink(s) {
   const form = h("form", { class: "stack", method: "dialog" },
     h("h3", { text: `AutoPulse CRM connection: ${s.name}` }),
     h("p", { class: "muted", text: "Ticked = disconnected from AutoPulse CRM and managed in Connect. Unticked = it comes from AutoPulse CRM. Its chats, website chat and subscription stay as they are, and AutoPulse CRM itself is never changed. Untick everything to connect it fully again." }),
-    ...rows, ownerBox, resyncBox,
+    ...rows, ownerBox, resyncBox, resetBox(),
     h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Cancel"), save));
 
   form.addEventListener("submit", async (e) => {
@@ -288,6 +288,36 @@ async function openCrmLink(s) {
   dialog.replaceChildren(form);
   paint();
   if (!dialog.open) dialog.showModal();
+
+  /**
+   * Testing: put the dealer back to "always connected to AutoPulse CRM": every part connected, its Connect team
+   * (owner made here, people added here, merged people) deleted, and its whole team copied again from the CRM.
+   */
+  function resetBox() {
+    const typed = h("input", { type: "text", name: "resetConfirm", autocomplete: "off", placeholder: `Type ${s.name} to confirm` });
+    const btn = h("button", { type: "button", class: "btn btn-danger", disabled: true }, "Reset team to AutoPulse CRM");
+    const same = () => typed.value.trim().replace(/\s+/g, " ").toLowerCase() === String(s.name || "").trim().replace(/\s+/g, " ").toLowerCase();
+    typed.addEventListener("input", () => { btn.disabled = !same(); });
+    btn.addEventListener("click", async () => {
+      if (!same()) return;
+      if (!await confirmDialog({ title: `Reset ${s.name} to AutoPulse CRM?`, text: "Every part is connected to AutoPulse CRM again. Everyone on its Connect team is deleted and signed out: the owner made here, people added in Connect and merged people. Its whole team is then copied again from AutoPulse CRM (the dealer account is the owner) and signs in with CRM logins. AutoPulse CRM itself is not changed. This can't be undone.", okLabel: "Reset" })) return;
+      btn.disabled = true;
+      try {
+        const r = await api(`/api/admin/stores/${encodeURIComponent(s.id)}/crm-team-reset`, { method: "POST", body: { confirm: typed.value } });
+        toast(`${s.name} is back to its AutoPulse CRM team: ${r.removed} removed, ${(r.people || []).length} copied from the CRM`, "success");
+        dialog.close();
+        loadStores();
+      } catch (error) {
+        toast(error.message, "error");
+        btn.disabled = !same();
+      }
+    });
+    return h("details", { class: "crm-reset" },
+      h("summary", { text: "Testing: reset to AutoPulse CRM" }),
+      h("div", { class: "stack" },
+        h("p", { class: "hint", text: "Puts this dealer back to how it was before it was ever disconnected: every part connected, its Connect team deleted (owner, people added here, merged people), and its whole team copied again from AutoPulse CRM. Use it on test dealers to run the scenarios from scratch." }),
+        typed, btn));
+  }
 
   /** After users & team is connected again: who was merged with AutoPulse CRM, who stays Connect only, who was not added. */
   function showResyncResult(store, r) {
