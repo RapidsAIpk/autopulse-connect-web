@@ -332,8 +332,8 @@ export async function loadTeam() {
     // Users login & team disconnected: the team starts empty; AutoPulse created the owner, who adds everyone else.
     note.textContent = "Users login & team are disconnected from AutoPulse CRM, so this dealership's team and passwords are managed here. The owner was created by AutoPulse and adds everyone else; the people in AutoPulse CRM don't show here and can't sign in to Connect. Everyone signs in at connect.autopulse.ai with their e-mail and a Connect password. Give someone a temporary password with More → New temporary password, then download their sign-in sheet to share.";
   } else if (data.crm && data.merged) {
-    // Reconnected after a disconnect: people on both sides were merged by e-mail; people only in the CRM are not added.
-    note.textContent = `People marked "From AutoPulse CRM" were matched with the CRM by e-mail and sign in with their CRM login (unless AutoPulse kept their Connect password); their role and departments come from the CRM. People only in the CRM are not on this team: add them with "Add person". People added in Connect only use their e-mail and a Connect password.${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
+    // Reconnected after a disconnect: people on both sides were merged by e-mail; Sync team now also adds the CRM-only people.
+    note.textContent = `"CRM & Connect": matched with AutoPulse CRM by e-mail; they sign in with their CRM login (unless AutoPulse kept their Connect password). "CRM only": added from the CRM by Sync team now; they sign in with their CRM login. For both, role and departments come from the CRM. "Connect only": added in Connect; they sign in with their e-mail and a Connect password.${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
   } else if (data.crm) {
     note.textContent = `People marked "From AutoPulse CRM" are added and removed in the CRM and sign in with their CRM login; here you can set their Connect role and departments, or turn them off in Connect only. "Add person" adds someone to Connect only (they sign in with their e-mail and a Connect password).${data.syncedAt ? ` Last updated from the CRM ${ago(data.syncedAt).toLowerCase()}.` : ""}`;
   }
@@ -410,6 +410,8 @@ async function openActivity(m, before = 0) {
 
 
 /** On a CRM dealer's team: someone from AutoPulse CRM (only Connect role / departments / on-off set here). */
+/** Who a person is, on a team rebuilt in Connect and synced with AutoPulse CRM again. */
+const ORIGIN_LABEL = { connect: "Connect only", merged: "CRM & Connect", crm: "CRM only" };
 const fromCrm = (m) => Boolean(data?.crm && m && m.source !== "connect");
 
 function ago(ts) {
@@ -467,7 +469,8 @@ function paintTeam() {
     }
     return h("tr", {},
       h("td", {}, h("div", { class: "who" }, h("strong", { text: m.name + (m.id === data.you.id ? " (you)" : "") }), h("small", { text: [m.title, m.email].filter(Boolean).join(" · ") }),
-        data.crm ? h("span", { class: `src-pill ${fromCrm(m) ? "crm" : "connect"}`, text: fromCrm(m) ? "From AutoPulse CRM" : m.fromCrm ? "From CRM · managed here" : "Connect only" }) : null,
+        data.crm && data.merged && ORIGIN_LABEL[m.origin] ? h("span", { class: `src-pill ${m.origin === "connect" ? "connect" : "crm"}`, text: ORIGIN_LABEL[m.origin] })
+          : data.crm ? h("span", { class: `src-pill ${fromCrm(m) ? "crm" : "connect"}`, text: fromCrm(m) ? "From AutoPulse CRM" : m.fromCrm ? "From CRM · managed here" : "Connect only" }) : null,
         m.signInWith === "connect" ? h("span", { class: "src-pill connect", text: "Signs in with Connect password", "data-tip": "Kept their Connect password when the dealership was reconnected to AutoPulse CRM. Their CRM password does not sign them in to Connect." }) : null)),
       h("td", {}, h("span", { class: `tag role-${m.role}`, text: ROLE_LABEL[m.role], "data-tip": m.roleSetInConnect ? "Set in Connect (overrides the AutoPulse CRM role)" : m.source === "crm" ? "From the AutoPulse CRM role's permissions" : "" }),
         m.crmRole ? h("small", { class: "crm-role", text: `CRM: ${m.crmRole}`, "data-tip": "This person's role in AutoPulse CRM" }) : null),
