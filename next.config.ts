@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
       { source: "/overview", destination: "/overview.html" },
       // The user manual (every screen, step by step, with screenshots): a static page in public/.
       { source: "/manual", destination: "/manual.html" },
+      // The feature sheet mapped to SOW 1, shared with the client by link (unlisted, noindex); built by the API repo's
+      // docs/client/build_feature_sheet.py.
+      { source: "/scope/connect-features-sow1-7c4e9a", destination: "/scope/connect-features-sow1-7c4e9a.html" },
       ...BACKEND_PATHS.map((source) => ({ source, destination: `${API}${source}` })),
     ];
   },
