@@ -6,6 +6,10 @@ let ctx = null;
 let data = null;
 let editing = null; // the car open in the dialog (after its first save)
 let timer = null;
+// Vehicles tabs: "feed" (AutoPulse CRM / AutoPulse feed) or "own" (Connect). null until the panel has loaded.
+let tab = null;
+let listedTab = null; // the tab the Vehicles list was last loaded with
+let tabCounts = null; // { feed, own } from the Vehicles list
 
 const money = (n) => (n ? `$${Math.round(n).toLocaleString("en-US")}` : "Call for price");
 const miles = (n) => (n || n === 0 ? `${Math.round(n).toLocaleString("en-US")} mi` : "—");
@@ -15,7 +19,7 @@ export function initStock(deps) {
   ctx = deps;
   const { $ } = ctx;
   // Another store chosen in Viewing: never show (or act on) the previous store's inventory panel.
-  document.addEventListener("dealership:switched", () => { data = null; if ($("stock-panel")) $("stock-panel").hidden = true; });
+  document.addEventListener("dealership:switched", () => { data = null; tab = null; tabCounts = null; if ($("stock-panel")) $("stock-panel").hidden = true; });
   $("stock-q")?.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(loadStockPanel, 300); });
   $("stock-status")?.addEventListener("change", loadStockPanel);
   $("stock-add")?.addEventListener("click", () => openCar(null));
@@ -34,10 +38,10 @@ function showErr(message) {
 }
 
 /**
- * Vehicles view, one design for every store. The panel says where the cars come from (tick boxes: the AutoPulse
- * feed, My own cars, or both; AutoPulse CRM dealers always keep the feed) and holds Add car / Import / Export.
- * Every car, feed or own, is listed once, in the Vehicles table below (own cars there have Edit / Mark sold /
- * Delete). Only sold own cars are listed in the panel, to relist or delete them.
+ * Vehicles view, one design for every store. Two tabs pick which cars the list below shows: the AutoPulse feed's
+ * ("AutoPulse CRM" for CRM dealers) or the ones added in Connect. Each tab has a checkbox, "AI suggests these cars":
+ * together they are the store's stock choice (feed / own / both) that the AI, website chat and car pages use.
+ * Feed disconnected from AutoPulse CRM: only the Connect tab, no choice. Only sold own cars are listed in the panel.
  */
 export async function loadStockPanel() {
   const { $, api } = ctx;
@@ -48,45 +52,79 @@ export async function loadStockPanel() {
     return;
   }
   $("stock-panel").hidden = false;
-  paintSources();
+  pickTab();
+  paintTabs();
   const src = data.sources || { feed: data.mode !== "own", own: data.mode !== "feed" };
   const intro = $("stock-intro");
   if (intro) {
     intro.textContent = data.sourcesFixed
       ? "Only cars added in Connect (the AutoPulse feed is disconnected from AutoPulse CRM). They appear in the website chat, AI replies, car pages and the list below."
-      : src.own && src.feed
-      ? "This store shows the AutoPulse feed and your own cars together. Feed cars come in by themselves (read-only); add cars that are not in the feed with Add car. Every car is in the list below."
-      : src.own
-        ? "This store shows only the cars you add here (not the AutoPulse feed). They appear in the website chat, AI replies, car pages and the list below."
-        : "This store shows the AutoPulse feed (read-only). Tick My own cars to add cars that are not in the feed.";
+      : `The tabs choose which cars are listed below. "AI suggests these cars" on each tab chooses what the AI, website chat and car pages offer: now ${src.feed && src.own ? `the ${feedLabel()} and Connect cars` : src.own ? "only Connect cars" : `only the ${feedLabel()}`}.`;
   }
-  $("stock-own").hidden = !src.own;
+  $("stock-own").hidden = false;
   for (const id of ["stock-q", "stock-status"]) if ($(id)) $(id).hidden = true; // search and filters are in the list below
   for (const id of ["stock-add", "stock-import-label"]) $(id).hidden = !data.canEdit;
   $("stock-counts").textContent = `Your own cars: ${data.counts.active} for sale · ${data.counts.sold} sold`;
   paintTable();
+  if (listedTab !== tab) ctx.reloadVehicles?.(); // the list loaded before the tab was known
 }
 
-function paintSources() {
+const feedLabel = () => (data?.crm ? "AutoPulse CRM" : "AutoPulse feed");
+const tabKey = () => `autopulse.vehiclesTab:${data?.website || ""}`;
+
+/** The tab to show: the one picked last time for this store, else the feed (Connect when the feed is disconnected). */
+function pickTab() {
+  if (data.sourcesFixed) { tab = "own"; return; }
+  if (tab) return;
+  let saved = "";
+  try { saved = localStorage.getItem(tabKey()) || ""; } catch {}
+  tab = saved === "own" || saved === "feed" ? saved : "feed";
+}
+
+/** For the Vehicles list: which tab to load ("feed" | "own"), or "" before the panel has loaded / without it. */
+export function vehiclesSource() {
+  listedTab = tab;
+  return tab || "";
+}
+
+/** The Vehicles list loaded: the tab counts. */
+export function setTabCounts(counts) {
+  tabCounts = counts || null;
+  if (data) paintTabs();
+}
+
+function paintTabs() {
   const { $, h } = ctx;
   const box = $("stock-mode");
-  if (data.sourcesFixed) { box.replaceChildren(); box.hidden = true; return; } // feed disconnected: Connect cars only, no choice
   const src = data.sources || { feed: data.mode !== "own", own: data.mode !== "feed" };
-  const tick = (key, label, locked, title) => {
-    const input = h("input", { type: "checkbox", id: `stock-src-${key}` });
-    input.checked = Boolean(src[key]);
-    input.disabled = !data.canEdit || locked;
-    input.addEventListener("change", () => setSources(key, input));
-    return h("label", { class: "stock-src", title }, input, " ", label);
+  const one = (key, label) => {
+    const n = tabCounts && typeof tabCounts[key] === "number" ? ` (${tabCounts[key]})` : "";
+    const head = h("strong", { text: `${label}${n}` });
+    const kids = [head];
+    if (!data.sourcesFixed) {
+      const input = h("input", { type: "checkbox", id: `stock-src-${key}` });
+      input.checked = Boolean(src[key]);
+      input.disabled = !data.canEdit;
+      input.addEventListener("click", (e) => e.stopPropagation());
+      input.addEventListener("change", () => setSources(key, input));
+      kids.push(h("label", { class: "stock-ai", title: data.canEdit ? "Whether the AI, website chat and car pages offer these cars" : "Only the owner, managers and admins can change this", onclick: (e) => e.stopPropagation() }, input, "AI suggests these cars"));
+    }
+    const btn = h("div", { class: `stock-tab${tab === key ? " active" : ""}`, role: "tab", tabindex: "0", "aria-selected": String(tab === key) }, ...kids);
+    const choose = () => {
+      if (tab === key) return;
+      tab = key;
+      try { localStorage.setItem(tabKey(), key); } catch {}
+      paintTabs();
+      ctx.reloadVehicles?.();
+    };
+    btn.addEventListener("click", choose);
+    btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+    return btn;
   };
-  box.classList.remove("seg");
-  box.classList.add("stock-sources");
-  box.setAttribute("role", "group");
-  box.replaceChildren(
-    h("span", { class: "muted", text: "Cars from:" }),
-    tick("feed", "AutoPulse feed", false, "Cars from the AutoPulse car feed (read-only)"),
-    tick("own", "My own cars", false, "Cars you add here"),
-  );
+  box.classList.remove("seg", "stock-sources");
+  box.classList.add("stock-tabs");
+  box.setAttribute("role", "tablist");
+  box.replaceChildren(...(data.sourcesFixed ? [one("own", "Connect")] : [one("feed", feedLabel()), one("own", "Connect")]));
   box.hidden = false;
 }
 
@@ -115,24 +153,23 @@ function paintTable() {
   }));
 }
 
-/** A tick box changed: feed only, own cars only, or both (at least one stays ticked). */
+/** An "AI suggests these cars" box changed: feed only, own cars only, or both (at least one stays ticked). */
 async function setSources(key, input) {
   const { api, toast, confirmDialog, $ } = ctx;
   const feed = $("stock-src-feed").checked;
   const own = $("stock-src-own").checked;
-  if (!feed && !own) { input.checked = true; toast("Keep at least one: the AutoPulse feed or your own cars", "warn"); return; }
+  if (!feed && !own) { input.checked = true; toast(`Keep at least one: the AI needs the ${feedLabel()} or Connect cars to suggest`, "warn"); return; }
   const mode = feed && own ? "both" : own ? "own" : "feed";
   const text = mode === "own"
-    ? "The website chat, AI replies, car pages and Vehicles will show only the cars you add here, not the AutoPulse feed."
+    ? `The AI, website chat and car pages will suggest only cars added in Connect, not the ${feedLabel()} cars. The Vehicles tabs still list both.`
     : mode === "feed"
-      ? "Your own cars are kept but no longer shown; only the AutoPulse feed is shown."
-      : "Your own cars will show together with the AutoPulse feed everywhere: website chat, AI replies, car pages and Vehicles.";
-  if (!await confirmDialog({ title: "Change where this store's cars come from?", text, okLabel: "Change" })) { input.checked = !input.checked; return; }
+      ? `The AI, website chat and car pages will suggest only the ${feedLabel()} cars. Cars added in Connect are kept and still listed in the Connect tab.`
+      : `The AI, website chat and car pages will suggest the ${feedLabel()} cars and the cars added in Connect (a car in both is offered once).`;
+  if (!await confirmDialog({ title: "Change which cars the AI suggests?", text, okLabel: "Change" })) { input.checked = !input.checked; return; }
   try {
     await api("/api/stock/mode", { method: "POST", body: { mode } });
-    toast(mode === "both" ? "AutoPulse feed and your own cars are shown" : mode === "own" ? "Only your own cars are shown" : "Only the AutoPulse feed is shown", "success");
+    toast(mode === "both" ? `The AI suggests ${feedLabel()} and Connect cars` : mode === "own" ? "The AI suggests only Connect cars" : `The AI suggests only ${feedLabel()} cars`, "success");
     loadStockPanel();
-    ctx.reloadVehicles?.();
   } catch (error) {
     input.checked = !input.checked;
     toast(error.message, "error");
