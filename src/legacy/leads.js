@@ -1,4 +1,4 @@
-import { ownCarButtons } from "./stock.js";
+import { ownCarButtons, setTabCounts, vehiclesSource } from "./stock.js";
 // PORTED by scripts/port-legacy.mjs from autopulse-connect-hub/public/assets/leads.js — edit the port script, not this file.
 // Leads and Appointments views (same tabs and columns as the AutoPulse chatbot admin), plus
 // "Save lead" / "Book visit" from a chat and the dealership's ADF e-mail setting.
@@ -791,9 +791,13 @@ async function loadVehicles() {
   try {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...t.filters, page: t.page, perPage: t.perPage })) if (v !== "" && v != null) params.set(k, v);
+    // The Inventory tab (AutoPulse CRM / Connect) for this store; not for "All stores" or another store's list.
+    const tab = t.filters.store ? "" : vehiclesSource();
+    if (tab) params.set("source", tab);
     const data = await ui.api(`/api/vehicles?${params}`);
     if (seq !== t.loading) return;
     fillStorePick(data.stores);
+    if (data.sourceCounts) setTabCounts(data.sourceCounts);
     paintVehicles(t, data);
   } catch (error) {
     $("veh-count").textContent = "";
@@ -812,7 +816,8 @@ function fillFacet(select, options, current, allLabel, label = (v) => v) {
 function paintVehicles(t, data) {
   const { h, $ } = ui;
   $("veh-dealer").textContent = data.dealer?.name || data.dealer?.source || "";
-  $("veh-stock").textContent = `${data.stockTotal} cars on the lot · updated ${data.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}`;
+  const tabName = data.source === "own" ? " in the Connect tab" : data.source === "feed" ? " in this tab" : " on the lot";
+  $("veh-stock").textContent = `${data.stockTotal} car${data.stockTotal === 1 ? "" : "s"}${tabName} · updated ${data.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}`;
   const form = $("veh-filters");
   fillFacet(form.elements.make, data.facets.make, t.filters.make, "All makes");
   fillFacet(form.elements.model, data.facets.model, t.filters.model, "All models");

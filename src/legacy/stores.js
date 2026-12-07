@@ -134,11 +134,11 @@ function storeActions(s) {
 
 /** What can be disconnected from AutoPulse CRM, one by one (same order and meaning as the server's crm-parts.ts). */
 const CRM_PARTS = [
-  ["users", "Users login & team", "The team is managed in Connect and signs in with Connect passwords. The people from AutoPulse CRM are hidden and can't sign in; you create the owner below and the owner adds the team."],
-  ["feed", "Feed", "Only cars added in Connect are shown (Vehicles, website chat, AI replies, car pages). Connected: the store picks AutoPulse feed, Connect cars or both."],
-  ["leads", "Leads", "New leads stay in Connect: they are not e-mailed to the CRM (ADF), chats get no IN CRM tag, and its CRM leads are not matched with other dealerships."],
-  ["appointments", "Appointments", "New appointments stay in Connect: they are not e-mailed to the CRM (ADF)."],
-  ["profile", "Store profile", "Its name, chatbot name and website are copied from the CRM and then edited here (Edit store details)."],
+  ["users", "Users login & team", "Checked: the team is copied from AutoPulse CRM and signs in with CRM logins. Unchecked: the team is managed in Connect with Connect passwords; the CRM people are hidden, you create the owner below and the owner adds the team."],
+  ["feed", "Feed", "Checked: Vehicles shows the AutoPulse CRM and Connect tabs, and the store picks which cars the AI suggests. Unchecked: only cars added in Connect, everywhere (Vehicles, website chat, AI replies, car pages)."],
+  ["leads", "Leads", "Checked: leads are e-mailed to the CRM (ADF), chats get the IN CRM tag, CRM leads show in other dealerships. Unchecked: none of that; leads stay in Connect."],
+  ["appointments", "Appointments", "Checked: appointments are e-mailed to the CRM (ADF). Unchecked: they stay in Connect."],
+  ["profile", "Store profile", "Checked: name, chatbot name and website come from the CRM. Unchecked: copied once, then edited here (Edit store details)."],
 ];
 const partsOff = (parts) => CRM_PARTS.filter(([k]) => parts?.[k]);
 const allPartsOff = (parts) => partsOff(parts).length === CRM_PARTS.length;
@@ -163,10 +163,10 @@ async function postDownload(url, body, fallbackName) {
 }
 
 /**
- * The AutoPulse CRM connection form of a CRM & Connect dealer: tick what is disconnected from AutoPulse CRM (managed
- * in Connect instead); untick everything to connect it fully again.
- * - Users login & team ticked: the CRM people are hidden; the form makes the owner (temporary password + sign-in sheet).
- * - Users login & team unticked again (resync): people made in Connect with a CRM person's e-mail are merged with them
+ * The AutoPulse CRM connection form of a CRM & Connect dealer: checked = connected (comes from AutoPulse CRM),
+ * unchecked = disconnected (managed in Connect instead); check everything to connect it fully again.
+ * - Users login & team unchecked: the CRM people are hidden; the form makes the owner (temporary password + sign-in sheet).
+ * - Users login & team checked again (resync): people made in Connect with a CRM person's e-mail are merged with them
  *   (each keeps the CRM password or their Connect one, as picked here); the others stay Connect only; people only in
  *   the CRM are not added.
  */
@@ -187,7 +187,8 @@ async function openCrmLink(s) {
   const was = data.parts || {};
   const inputs = {};
   const rows = CRM_PARTS.map(([k, label, help]) => {
-    inputs[k] = h("input", { type: "checkbox", checked: Boolean(was[k]), "data-part": k });
+    // Checked = connected (the API's parts say what is disconnected: true = off).
+    inputs[k] = h("input", { type: "checkbox", checked: !was[k], "data-part": k });
     return h("label", { class: "ctl-row" }, inputs[k], h("span", {}, h("strong", { text: label }), h("em", { text: help })));
   });
 
@@ -238,15 +239,15 @@ async function openCrmLink(s) {
         connectOnlyPeople.length ? h("p", { class: "hint", text: `Connect only: ${nameList(connectOnlyPeople)}.` }) : null));
 
   // Users & team disconnected and no owner yet: the owner must be made in the same Save (nobody could sign in otherwise).
-  const needsOwner = () => inputs.users.checked && !keptOwner;
+  const needsOwner = () => !inputs.users.checked && !keptOwner;
   const ownerReady = () => ownerName.value.trim().length >= 2 && Boolean(ownerEmail.value.trim()) && ownerEmail.checkValidity();
   const paint = () => {
-    const ownerAppears = inputs.users.checked && ownerBox.hidden;
-    ownerBox.hidden = !inputs.users.checked;
+    const ownerAppears = !inputs.users.checked && ownerBox.hidden;
+    ownerBox.hidden = inputs.users.checked;
     if (ownerAppears && needsOwner()) { ownerBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); ownerName.focus({ preventScroll: true }); }
     save.disabled = needsOwner() && !ownerReady();
     save.title = save.disabled ? "Enter the owner's name and e-mail first" : "";
-    const showResync = was.users && !inputs.users.checked;
+    const showResync = was.users && inputs.users.checked;
     const appears = showResync && resyncBox.hidden;
     resyncBox.hidden = !showResync;
     if (appears) resyncBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); // it opens under the rows: bring it into view
@@ -257,13 +258,13 @@ async function openCrmLink(s) {
   const save = h("button", { type: "submit", class: "btn btn-primary" }, "Save");
   const form = h("form", { class: "stack", method: "dialog" },
     h("h3", { text: `AutoPulse CRM connection: ${s.name}` }),
-    h("p", { class: "muted", text: "Ticked = disconnected from AutoPulse CRM and managed in Connect. Unticked = it comes from AutoPulse CRM. Its chats, website chat and subscription stay as they are, and AutoPulse CRM itself is never changed. Untick everything to connect it fully again." }),
-    ...rows, ownerBox, resyncBox, resetBox(),
+    h("p", { class: "muted", text: "Checked = connected: it comes from AutoPulse CRM. Uncheck a part to manage it in Connect instead. Its chats, website chat and subscription stay as they are, and AutoPulse CRM itself is never changed. Check everything to connect it fully again." }),
+    ...rows, ownerBox, resyncBox, actionsBox(),
     h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Cancel"), save));
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const parts = Object.fromEntries(CRM_PARTS.map(([k]) => [k, inputs[k].checked]));
+    const parts = Object.fromEntries(CRM_PARTS.map(([k]) => [k, !inputs[k].checked])); // true = disconnected
     const off = CRM_PARTS.filter(([k]) => parts[k] && !was[k]);
     const on = CRM_PARTS.filter(([k]) => !parts[k] && was[k]);
     const makeOwner = needsOwner();
@@ -306,38 +307,104 @@ async function openCrmLink(s) {
   paint();
   if (!dialog.open) dialog.showModal();
 
-  /**
-   * Testing: put the dealer back to "always connected to AutoPulse CRM": every part connected, its Connect team
-   * (owner made here, people added here, merged people) deleted, and its whole team copied again from the CRM.
-   */
-  function resetBox() {
-    const typed = h("input", { type: "text", name: "resetConfirm", autocomplete: "off", placeholder: `Type ${s.name} to confirm` });
-    const btn = h("button", { type: "button", class: "btn btn-danger", disabled: true }, "Reset team to AutoPulse CRM");
+  /** A button that only works once the dealer's name is typed (for the two resets). */
+  function typedConfirm(label, run) {
+    const typed = h("input", { type: "text", autocomplete: "off", placeholder: `Type ${s.name} to confirm` });
+    const btn = h("button", { type: "button", class: "btn btn-danger", disabled: true }, label);
     const same = () => typed.value.trim().replace(/\s+/g, " ").toLowerCase() === String(s.name || "").trim().replace(/\s+/g, " ").toLowerCase();
     typed.addEventListener("input", () => { btn.disabled = !same(); });
     btn.addEventListener("click", async () => {
       if (!same()) return;
-      if (!await confirmDialog({ title: `Reset ${s.name} to AutoPulse CRM?`, text: "Every part is connected to AutoPulse CRM again. Everyone on its Connect team is deleted and signed out: the owner made here, people added in Connect and merged people. Its whole team is then copied again from AutoPulse CRM (the dealer account is the owner) and signs in with CRM logins. AutoPulse CRM itself is not changed. This can't be undone.", okLabel: "Reset" })) return;
       btn.disabled = true;
+      try { await run(typed.value); } finally { if (document.body.contains(btn)) btn.disabled = !same(); }
+    });
+    return h("div", { class: "crm-typed" }, typed, btn);
+  }
+
+  /**
+   * Actions: Sync team now (copy the CRM team again, merge by e-mail), Reset and sync (Connect team deleted, everything
+   * connected, the CRM team copied again), Simple reset (all of the dealer's Connect data deleted; the CRM is not touched).
+   */
+  function actionsBox() {
+    const base = `/api/admin/stores/${encodeURIComponent(s.id)}`;
+    const syncBtn = h("button", { type: "button", class: "btn" }, "Sync team now");
+    syncBtn.addEventListener("click", () => openTeamSync());
+    const resetAndSync = typedConfirm("Reset and sync", async (confirm) => {
+      if (!await confirmDialog({ title: `Reset and sync ${s.name}?`, text: "Every part is connected to AutoPulse CRM again. Everyone on its Connect team is deleted and signed out: the owner made here, people added in Connect and merged people. Its whole team is then copied again from AutoPulse CRM (the dealer account is the owner) and signs in with CRM logins. Chats, leads, appointments and cars stay. AutoPulse CRM itself is not changed. This can't be undone.", okLabel: "Reset and sync" })) return;
       try {
-        const r = await api(`/api/admin/stores/${encodeURIComponent(s.id)}/crm-team-reset`, { method: "POST", body: { confirm: typed.value } });
+        const r = await api(`${base}/crm-team-reset`, { method: "POST", body: { confirm } });
         toast(`${s.name} is back to its AutoPulse CRM team: ${r.removed} removed, ${(r.people || []).length} copied from the CRM`, "success");
         dialog.close();
         loadStores();
-      } catch (error) {
-        toast(error.message, "error");
-        btn.disabled = !same();
-      }
+      } catch (error) { toast(error.message, "error"); }
     });
-    return h("details", { class: "crm-reset" },
-      h("summary", { text: "Testing: reset to AutoPulse CRM" }),
-      h("div", { class: "stack" },
-        h("p", { class: "hint", text: "Puts this dealer back to how it was before it was ever disconnected: every part connected, its Connect team deleted (owner, people added here, merged people), and its whole team copied again from AutoPulse CRM. Use it on test dealers to run the scenarios from scratch." }),
-        typed, btn));
+    const simpleReset = typedConfirm("Simple reset", async (confirm) => {
+      if (!await confirmDialog({ title: `Simple reset of ${s.name}?`, text: "Deletes ALL of this dealer's data in Connect: chats and messages, calls, leads, appointments, customers, website visitors, cars added in Connect and its whole Connect team (signed out). Every part is connected again.\n\nKept: AutoPulse CRM (never changed), the website chat install, Facebook / Instagram, subscription & billing, ADF e-mail, store settings and the Activity log. The CRM team comes back by itself when the Team page is opened.\n\nThis can't be undone.", okLabel: "Delete everything" })) return;
+      try {
+        const r = await api(`${base}/connect-reset`, { method: "POST", body: { confirm } });
+        toast(`${s.name} reset: ${r.chats} chats, ${r.leads} leads, ${r.appointments} appointments, ${r.cars} cars and ${r.people} people deleted`, "success");
+        dialog.close();
+        loadStores();
+      } catch (error) { toast(error.message, "error"); }
+    });
+    return h("div", { class: "crm-people crm-actions" },
+      h("h4", { class: "ctl-head", text: "Actions" }),
+      h("div", { class: "crm-action" },
+        h("p", { class: "hint", text: "Sync team now: reads the team in AutoPulse CRM again and shows who is in both, who will be merged (same e-mail), who is Connect only and who is only in the CRM. Nothing is deleted." }),
+        syncBtn),
+      h("details", { class: "crm-action" },
+        h("summary", { text: "Reset and sync" }),
+        h("p", { class: "hint", text: "Back to how it was before it was ever disconnected: every part connected, its Connect team deleted (owner, people added here, merged people) and its whole team copied again from AutoPulse CRM. Chats, leads and cars stay." }),
+        resetAndSync),
+      h("details", { class: "crm-action crm-danger" },
+        h("summary", { text: "Simple reset (delete all Connect data)" }),
+        h("p", { class: "hint", text: "Deletes this dealer's chats, leads, appointments, customers, visitors, Connect cars and Connect team. Keeps AutoPulse CRM, the website chat install, Facebook / Instagram, subscription, ADF e-mail, store settings and the Activity log." }),
+        simpleReset));
+  }
+
+  /** Sync team now: who is in both, who will be merged (with the password choice), Connect only and CRM only; then Apply. */
+  async function openTeamSync() {
+    const base = `/api/admin/stores/${encodeURIComponent(s.id)}`;
+    let p;
+    try { p = await api(`${base}/crm-team-sync`); } catch (error) { toast(error.message, "error"); return; }
+    const picks = {};
+    const person = (x, extra) => h("div", { class: "crm-person" },
+      h("span", {}, h("strong", { text: x.name || x.email || "(no name)" }), h("small", { class: "muted", text: ` ${x.email || "no e-mail"}${x.owner ? " · owner" : ""}` })),
+      extra || null);
+    const section = (title, list, render, empty) => [h("h4", { class: "ctl-head", text: `${title} (${list.length})` }), ...(list.length ? list.map(render) : [h("p", { class: "hint", text: empty })])];
+    const choose = (x) => {
+      picks[x.id] = "crm";
+      const opt = (value, text) => {
+        const input = h("input", { type: "radio", name: `sync-person-${x.id}`, value, checked: value === "crm" });
+        input.addEventListener("change", () => { picks[x.id] = value; });
+        return h("label", { class: "crm-choice" }, input, " ", text);
+      };
+      return person(x, h("span", { class: "crm-choices" }, opt("crm", "CRM password"), x.hasConnectPassword ? opt("connect", "Keep Connect password") : h("small", { class: "muted", text: "no Connect password yet" })));
+    };
+    const apply = h("button", { type: "button", class: "btn btn-primary", disabled: !p.usersConnected }, "Apply sync");
+    apply.addEventListener("click", async () => {
+      apply.disabled = true;
+      try {
+        const r = await api(`${base}/crm-team-sync`, { method: "POST", body: { people: picks } });
+        toast(`${s.name}: team synced with AutoPulse CRM`, "success");
+        showResyncResult(s, r, r.before?.crmOnly?.length ?? 0, "team synced with AutoPulse CRM");
+        loadStores();
+      } catch (error) { toast(error.message, "error"); apply.disabled = false; }
+    });
+    dialog.replaceChildren(h("div", { class: "stack crm-people" },
+      h("h3", { text: `${s.name}: sync team with AutoPulse CRM` }),
+      p.usersConnected ? null : h("p", { class: "callout", text: "Users login & team is disconnected, so nobody is merged. Connect it (check Users login & team and Save) to apply a sync." }),
+      h("div", { class: "crm-counts" },
+        count(p.inBoth.length, "in both"), count(p.toMerge.length, "to merge"), count(p.connectOnly.length, "Connect only"), count(p.crmOnly.length, "only in the CRM")),
+      ...section("Will be merged (same e-mail)", p.toMerge, choose, "Nobody: no Connect person has the e-mail of a CRM person who isn't linked yet."),
+      ...section("In both (From AutoPulse CRM)", p.inBoth, (x) => person(x, h("small", { class: "muted", text: x.signInWith === "connect" ? "Keeps Connect password" : "CRM password" })), "Nobody."),
+      ...section("Connect only (they stay)", p.connectOnly, (x) => person(x, h("small", { class: "muted", text: "Connect password" })), "Nobody."),
+      ...section(p.merged ? "Only in the CRM (not added, can't sign in)" : "Only in the CRM (added by the sync)", p.crmOnly, (x) => person(x), "Nobody."),
+      h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close"), apply)));
   }
 
   /** After users & team is connected again: who was merged with AutoPulse CRM, who stays Connect only, who was not added. */
-  function showResyncResult(store, r) {
+  function showResyncResult(store, r, crmOnly = preview?.crmOnly ?? 0, title = "team merged with AutoPulse CRM") {
     const people = r.people || [];
     const merged = people.filter((p) => p.fromCrm);
     const connectOnly = people.filter((p) => !p.fromCrm);
@@ -345,11 +412,11 @@ async function openCrmLink(s) {
       h("span", {}, h("strong", { text: p.name || p.email }), h("small", { class: "muted", text: ` ${p.email}${p.owner ? " · owner" : ""}` })),
       h("small", { class: "muted", text: tag }));
     dialog.replaceChildren(h("div", { class: "stack crm-people" },
-      h("h3", { text: `${store.name}: team merged with AutoPulse CRM` }),
+      h("h3", { text: `${store.name}: ${title}` }),
       h("div", { class: "crm-counts" },
         count(merged.length, "merged"),
         count(connectOnly.length, "Connect only"),
-        count(preview?.crmOnly ?? 0, "only in the CRM (not added)")),
+        count(crmOnly, "only in the CRM (not added)")),
       h("h4", { class: "ctl-head", text: "Merged (From AutoPulse CRM)" }),
       ...(merged.length ? merged.map((p) => row(p, p.signInWith === "connect" ? "Keeps Connect password" : "Signs in with CRM password"))
         : [h("p", { class: "callout", text: "Nobody was merged: no one here has the same e-mail as a person in AutoPulse CRM for this dealership. Fix the e-mail in the CRM and they are merged at the next update (within a few minutes); open the Team page to see it." })]),

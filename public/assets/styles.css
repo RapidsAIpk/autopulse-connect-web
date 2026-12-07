@@ -1700,6 +1700,21 @@ input[type="color"], .field input[type="color"], .address-grid .field input[type
 .crm-reset { margin-top: 4px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 12px; }
 .crm-reset summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
 .crm-reset[open] summary { margin-bottom: 8px; }
+.crm-actions { gap: 10px; }
+.crm-action { padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.crm-action > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.crm-action.crm-danger { border-color: rgba(239, 68, 68, .45); }
+.crm-action.crm-danger > summary { color: #f87171; }
+.crm-action > .btn { align-self: flex-start; }
+.crm-typed { display: flex; gap: 8px; flex-wrap: wrap; }
+.crm-typed input { flex: 1 1 200px; min-width: 0; }
+/* Vehicles: AutoPulse CRM / Connect tabs, each with "AI suggests these cars" */
+.stock-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.stock-tab { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; text-align: left; min-width: 150px; }
+.stock-tab.active { border-color: var(--accent, #2f8cff); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent, #2f8cff); }
+.stock-tab strong { font-size: 13px; }
+.stock-tab .stock-ai { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+.stock-tab .stock-ai input { margin: 0; }
 #controls-dialog { width: min(560px, calc(100vw - 24px)); }
 .paused-screen { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .paused-card { max-width: 440px; text-align: center; display: grid; gap: 12px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
