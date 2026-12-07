@@ -25,3 +25,8 @@
    The CRM note sits inside that same scrolling box (team.js puts it just before the table), so keep it pinned to the
    left edge at the box's width: it stays fully readable while the table under it scrolls. */
 #view-staff .table-wrap > #team-crm-note { position: sticky; left: 0; }
+
+/* Same problem as the Activity cell, for every table: styles.css makes .records-actions a flex box, and it is also
+   used on <td> (leads.js / visitors.js action cells). dashboard-square.css resets it per table; this covers any table
+   it does not list, so no action cell drops out of its row. */
+td.records-actions { display: table-cell; white-space: nowrap; vertical-align: middle; }
