@@ -2303,3 +2303,4 @@ a.chip-menu-item { text-decoration: none; }
 @media (max-width: 720px) { .ua-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ua-row { grid-template-columns: 58px 20px minmax(0, 1fr); } }
 .thread-head > .ua-host { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; min-width: 0; max-width: 100%; overflow: hidden; margin-right: 2px; }
 .thread-head .ua-btn { height: 28px; font-size: 12px; padding: 0 10px; }
+.crm-fields { max-height: 50vh; overflow: auto; font-size: 12px; background: var(--panel-2, rgba(127,127,127,.08)); padding: 10px; border-radius: 8px; white-space: pre; }

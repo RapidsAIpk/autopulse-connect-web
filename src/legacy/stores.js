@@ -134,7 +134,7 @@ function storeActions(s) {
 
 /** What can be disconnected from AutoPulse CRM, one by one (same order and meaning as the server's crm-parts.ts). */
 const CRM_PARTS = [
-  ["users", "Users login & team", "Checked: the team is copied from AutoPulse CRM and signs in with CRM logins. Unchecked: the team is managed in Connect with Connect passwords; the CRM people are hidden, you create the owner below and the owner adds the team."],
+  ["users", "Users login & team", "Checked: the team is copied from AutoPulse CRM and signs in with CRM logins. Unchecked: the team is managed in Connect with Connect passwords; the CRM people are hidden, you create the owner below and the owner adds the team. Checking it again merges people by e-mail; use Sync team now to also add the people only in the CRM."],
   ["feed", "Feed", "Checked: Vehicles shows the AutoPulse CRM and Connect tabs, and the store picks which cars the AI suggests. Unchecked: only cars added in Connect, everywhere (Vehicles, website chat, AI replies, car pages)."],
   ["leads", "Leads", "Checked: leads are e-mailed to the CRM (ADF), chats get the IN CRM tag, CRM leads show in other dealerships. Unchecked: none of that; leads stay in Connect."],
   ["appointments", "Appointments", "Checked: appointments are e-mailed to the CRM (ADF). Unchecked: they stay in Connect."],
@@ -329,6 +329,8 @@ async function openCrmLink(s) {
     const base = `/api/admin/stores/${encodeURIComponent(s.id)}`;
     const syncBtn = h("button", { type: "button", class: "btn" }, "Sync team now");
     syncBtn.addEventListener("click", () => openTeamSync());
+    const fieldsBtn = h("button", { type: "button", class: "btn" }, "Show CRM fields (for AutoPulse)");
+    fieldsBtn.addEventListener("click", () => openCrmFields());
     const resetAndSync = typedConfirm("Reset and sync", async (confirm) => {
       if (!await confirmDialog({ title: `Reset and sync ${s.name}?`, text: "Every part is connected to AutoPulse CRM again. Everyone on its Connect team is deleted and signed out: the owner made here, people added in Connect and merged people. Its whole team is then copied again from AutoPulse CRM (the dealer account is the owner) and signs in with CRM logins. Chats, leads, appointments and cars stay. AutoPulse CRM itself is not changed. This can't be undone.", okLabel: "Reset and sync" })) return;
       try {
@@ -350,8 +352,11 @@ async function openCrmLink(s) {
     return h("div", { class: "crm-people crm-actions" },
       h("h4", { class: "ctl-head", text: "Actions" }),
       h("div", { class: "crm-action" },
-        h("p", { class: "hint", text: "Sync team now: reads the team in AutoPulse CRM again and shows who is in both, who will be merged (same e-mail), who is Connect only and who is only in the CRM. Nothing is deleted." }),
+        h("p", { class: "hint", text: "Sync team now: reads the team in AutoPulse CRM again and puts everyone on the Team page: Connect only people stay, people with the same e-mail are merged (CRM & Connect) and people only in the CRM are added (CRM only, they sign in with their CRM login). Nothing is deleted." }),
         syncBtn),
+      h("div", { class: "crm-action" },
+        h("p", { class: "hint", text: "Which fields AutoPulse CRM keeps for this dealer's leads and appointments (names only, no customer data). Read-only." }),
+        fieldsBtn),
       h("details", { class: "crm-action" },
         h("summary", { text: "Reset and sync" }),
         h("p", { class: "hint", text: "Back to how it was before it was ever disconnected: every part connected, its Connect team deleted (owner, people added here, merged people) and its whole team copied again from AutoPulse CRM. Chats, leads and cars stay." }),
@@ -360,6 +365,23 @@ async function openCrmLink(s) {
         h("summary", { text: "Simple reset (delete all Connect data)" }),
         h("p", { class: "hint", text: "Deletes this dealer's chats, leads, appointments, customers, visitors, Connect cars and Connect team. Keeps AutoPulse CRM, the website chat install, Facebook / Instagram, subscription, ADF e-mail, store settings and the Activity log." }),
         simpleReset));
+  }
+
+  /** The CRM's lead and appointment field names (read-only, no values), to copy and send to AutoPulse. */
+  async function openCrmFields() {
+    let r;
+    try { r = await api(`/api/admin/stores/${encodeURIComponent(s.id)}/crm-fields`); } catch (error) { toast(error.message, "error"); return; }
+    const text = JSON.stringify(r, null, 2);
+    const copy = h("button", { type: "button", class: "btn btn-primary" }, "Copy");
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(text); toast("Copied", "success"); } catch { toast("Could not copy: select the text and copy it", "error"); }
+    });
+    dialog.replaceChildren(h("div", { class: "stack" },
+      h("h3", { text: `${s.name}: AutoPulse CRM fields` }),
+      h("p", { class: "hint", text: "Field names and types of this dealer's leads and appointments in AutoPulse CRM. No customer data is shown." }),
+      h("pre", { class: "crm-fields", text }),
+      h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close"), copy)));
+    if (!dialog.open) dialog.showModal();
   }
 
   /** Sync team now: who is in both, who will be merged (with the password choice), Connect only and CRM only; then Apply. */
@@ -387,20 +409,40 @@ async function openCrmLink(s) {
       try {
         const r = await api(`${base}/crm-team-sync`, { method: "POST", body: { people: picks } });
         toast(`${s.name}: team synced with AutoPulse CRM`, "success");
-        showResyncResult(s, r, r.before?.crmOnly?.length ?? 0, "team synced with AutoPulse CRM");
+        showSyncResult(s, r);
         loadStores();
       } catch (error) { toast(error.message, "error"); apply.disabled = false; }
     });
     dialog.replaceChildren(h("div", { class: "stack crm-people" },
       h("h3", { text: `${s.name}: sync team with AutoPulse CRM` }),
-      p.usersConnected ? null : h("p", { class: "callout", text: "Users login & team is disconnected, so nobody is merged. Connect it (check Users login & team and Save) to apply a sync." }),
+      p.usersConnected ? h("p", { class: "hint", text: "Sync adds everyone: Connect only people stay, people with the same e-mail are merged (CRM & Connect), people only in the CRM are added (CRM only)." })
+        : h("p", { class: "callout", text: "Users login & team is disconnected, so nobody is merged. Connect it (check Users login & team and Save) to apply a sync." }),
       h("div", { class: "crm-counts" },
         count(p.inBoth.length, "in both"), count(p.toMerge.length, "to merge"), count(p.connectOnly.length, "Connect only"), count(p.crmOnly.length, "only in the CRM")),
       ...section("Will be merged (same e-mail)", p.toMerge, choose, "Nobody: no Connect person has the e-mail of a CRM person who isn't linked yet."),
       ...section("In both (From AutoPulse CRM)", p.inBoth, (x) => person(x, h("small", { class: "muted", text: x.signInWith === "connect" ? "Keeps Connect password" : "CRM password" })), "Nobody."),
       ...section("Connect only (they stay)", p.connectOnly, (x) => person(x, h("small", { class: "muted", text: "Connect password" })), "Nobody."),
-      ...section(p.merged ? "Only in the CRM (not added, can't sign in)" : "Only in the CRM (added by the sync)", p.crmOnly, (x) => person(x), "Nobody."),
+      ...section("Only in the CRM (will be added, sign in with CRM login)", p.crmOnly, (x) => person(x, h("small", { class: "muted", text: "CRM password" })), "Nobody."),
       h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close"), apply)));
+  }
+
+  /** After Sync team now: everyone on the team, in three groups. */
+  function showSyncResult(store, r) {
+    const people = r.people || [];
+    const added = new Set((r.crmOnlyAdded || []).map((p) => p.id));
+    const group = (kind) => people.filter((p) => p.kind === kind);
+    const row = (p, tag) => h("div", { class: "crm-person" },
+      h("span", {}, h("strong", { text: p.name || p.email }), h("small", { class: "muted", text: ` ${p.email || "no e-mail"}${p.owner ? " · owner" : ""}` })),
+      h("small", { class: "muted", text: tag }));
+    const list = (title, rows, tag) => [h("h4", { class: "ctl-head", text: `${title} (${rows.length})` }), ...(rows.length ? rows.map((p) => row(p, tag(p))) : [h("p", { class: "hint", text: "Nobody." })])];
+    const both = group("merged"), crm = group("crm"), connect = group("connect");
+    dialog.replaceChildren(h("div", { class: "stack crm-people" },
+      h("h3", { text: `${store.name}: team synced with AutoPulse CRM` }),
+      h("div", { class: "crm-counts" }, count(both.length, "CRM & Connect"), count(crm.length, "CRM only"), count(connect.length, "Connect only")),
+      ...list("CRM & Connect (merged by e-mail)", both, (p) => p.signInWith === "connect" ? "Keeps Connect password" : "CRM password"),
+      ...list("CRM only", crm, (p) => `${added.has(p.id) ? "Added now · " : ""}CRM password`),
+      ...list("Connect only", connect, () => "Connect password"),
+      h("div", { class: "dialog-actions" }, h("button", { type: "button", class: "btn btn-primary", onclick: () => dialog.close() }, "Done"))));
   }
 
   /** After users & team is connected again: who was merged with AutoPulse CRM, who stays Connect only, who was not added. */
