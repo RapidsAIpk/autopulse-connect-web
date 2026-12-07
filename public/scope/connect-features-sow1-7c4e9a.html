@@ -33,6 +33,20 @@
   .bar .later, .key .later { background: var(--later); --c: var(--later); } .bar .extra, .key .extra { background: var(--extra); --c: var(--extra); }
   .bar .had, .key .had { background: var(--had); --c: var(--had); } .bar .no, .key .no { background: var(--no); --c: var(--no); }
   .key span { background: none !important; }
+  .mgroup { margin-top: 16px; }
+  .mgroup h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .minis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 900px) { .minis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .mini { font: inherit; text-align: left; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--c);
+           border-radius: 12px; padding: 10px 14px; box-shadow: 0 1px 2px rgba(16,24,40,.05); transition: transform .12s, box-shadow .12s; }
+  .mini:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16,24,40,.09); }
+  .mini:focus-visible { outline: 2px solid var(--teal2); outline-offset: 2px; }
+  .mini b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--c); }
+  .mini span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .mini.base { --c: var(--base); } .mini.ext { --c: var(--ext); } .mini.later { --c: var(--later); } .mini.extra { --c: var(--extra); }
+  .mini.live { --c: var(--live); } .mini.partc { --c: #c9650f; } .mini.test { --c: #b38a00; } .mini.meta { --c: var(--meta); }
+  .mini.had { --c: var(--had); } .mini.no { --c: var(--no); }
+  @media (prefers-reduced-motion: reduce) { .mini { transition: none; } }
   .toolbar { position: sticky; top: 0; z-index: 5; background: rgba(243,245,248,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-top: 22px; }
   .toolbar .wrap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
   .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -111,7 +125,7 @@
     body { background: #fff; font-size: 8.4pt; } .wrap { max-width: none; padding: 0; }
     header { background: none; color: var(--ink); padding: 0 0 6px; } .brand, .sub { color: var(--muted); }
     .tiles { margin-top: 6px; gap: 6px; } .tile { box-shadow: none; border: 1px solid var(--line); padding: 8px 10px; } .tile b { font-size: 18px; }
-    .toolbar, .filters, .shown { display: none; }
+    .toolbar, .filters, .shown { display: none; } .minis { gap: 6px; } .mgroup { margin-top: 6px; } .mini { box-shadow: none; padding: 5px 8px; } .mini b { font-size: 15px; }
     section { box-shadow: none; padding: 0; margin: 14px 0; border-radius: 0; }
     th, td { padding: 4px 5px; } tr { break-inside: avoid; } thead { display: table-header-group; }
     td.name { width: 120px; } td.sow { width: 140px; } td.st { width: 96px; } td.num { width: 24px; }
@@ -145,6 +159,7 @@
       <div class="bar"><span class="had" style="width:31.22%"></span><span class="no" style="width:68.78%"></span></div>
       <div class="key"><span class="had">118 Laravel had</span><span class="no">260 new</span></div></div>
   </div>
+  <div class="mgroup"><h4>By SOW scope</h4><div class="minis" style="--n:4"><button class="mini base" data-g="sc" data-v="A"><b>90</b><span>In scope · original SOW</span></button><button class="mini ext" data-g="sc" data-v="B"><b>93</b><span>In scope · extended</span></button><button class="mini later" data-g="sc" data-v="C"><b>44</b><span>Advance · later request</span></button><button class="mini extra" data-g="sc" data-v="X"><b>151</b><span>Extra · complementary</span></button></div></div><div class="mgroup"><h4>By status in Connect and in the Laravel app</h4><div class="minis" style="--n:5"><button class="mini live" data-g="ss" data-v="L"><b>330</b><span>Live</span></button><button class="mini partc" data-g="ss" data-v="P"><b>22</b><span>Partly done · waiting for Meta approval</span></button><button class="mini meta" data-g="ss" data-v="M"><b>26</b><span>After Meta approval</span></button><button class="mini had" data-g="ss" data-v="lar1"><b>118</b><span>Laravel had it</span></button><button class="mini no" data-g="ss" data-v="lar0"><b>260</b><span>Not in Laravel</span></button></div></div>
 </div>
 
 <div class="toolbar"><div class="wrap">
@@ -239,6 +254,11 @@
     quick = b.dataset.v;
     for (const o of document.querySelectorAll('#ss button')) o.classList.toggle('on', o === b);
     apply();
+  });
+  for (const m of document.querySelectorAll('.mini')) m.addEventListener('click', () => {
+    const btn = document.querySelector(`#${m.dataset.g} button[data-v="${m.dataset.v}"]`);
+    if (btn) btn.click();
+    document.getElementById('features').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   q.addEventListener('input', apply); st.addEventListener('change', apply); lv.addEventListener('change', apply);
   apply();
