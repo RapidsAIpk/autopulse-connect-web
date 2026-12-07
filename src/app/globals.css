@@ -21,38 +21,7 @@
 .team-table td.team-live > * { display: flex; width: fit-content; margin: 1px 0; }
 .team-table td.team-live .link-btn { font-size: 12.5px; }
 
-/* Team table on phones (≤760px): each person becomes a card with labelled lines instead of a 7-column table
-   that has to be scrolled sideways. Column order: Name, Role, Departments, Stores, Status, Activity, Action. */
-@media (max-width: 760px) {
-  .team-table thead { display: none; }
-  .team-table, .team-table tbody, .team-table tr { display: block; width: 100%; }
-  .team-table tr {
-    margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
-  }
-  .team-table td, .team-table td.team-live {
-    display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; justify-items: start; gap: 2px 10px;
-    padding: 5px 0; border: 0; max-width: none; white-space: normal; background: none; text-align: left;
-  }
-  .team-table td > * { grid-column: 2; }
-  .team-table td::before { grid-column: 1; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-  .team-table td.team-live::before { grid-row: 1 / span 3; align-self: start; padding-top: 2px; }
-  .team-table td:nth-child(2)::before { content: "Role"; }
-  .team-table td:nth-child(3)::before { content: "Departments"; }
-  .team-table td:nth-child(4)::before { content: "Stores"; }
-  .team-table td:nth-child(5)::before { content: "Status"; }
-  .team-table td:nth-child(6)::before { content: "Activity"; }
-  .team-table td:nth-child(7)::before { content: ""; }
-  /* Name: full width, no label, a line under it */
-  .team-table td:first-child { display: block; padding: 0 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-  .team-table .who { min-width: 0; }
-  .team-table .who small { overflow-wrap: anywhere; }
-  .team-table .chips { justify-content: flex-start; }
-  /* Actions: under the details, left-aligned, wrap if needed; gone when the person has none */
-  .team-table td:last-child { display: block; padding-top: 8px; }
-  .team-table td:last-child:has(.row-acts:empty) { display: none; }
-  .team-table .row-acts { justify-content: flex-start; flex-wrap: wrap; }
-  /* "Loading…" / empty rows span every column: no label, no card frame */
-  .team-table td[colspan] { display: block; }
-  .team-table td[colspan]::before { content: none; }
-  .team-table tr:has(> td[colspan]) { border: 0; padding: 0; background: none; }
-}
+/* Team: on narrow screens the table scrolls sideways inside its box (dashboard-square.css gives it a minimum width).
+   The CRM note sits inside that same scrolling box (team.js puts it just before the table), so keep it pinned to the
+   left edge at the box's width: it stays fully readable while the table under it scrolls. */
+#view-staff .table-wrap > #team-crm-note { position: sticky; left: 0; }

@@ -110,3 +110,10 @@
     width: 20px; height: 20px; padding: 0; background: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round;
   }
 }
+
+/* Phones: the right side of the top bar (⚠ store-status chip, account picture) keeps its full width; the page title
+   and subtitle give way and end in "…". Without this the right side was squeezed and the ⚠ spilled over the subtitle. */
+@media (max-width: 860px) {
+  .topbar-right { flex: none; }
+  .topbar > .mnav-btn + div #view-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
