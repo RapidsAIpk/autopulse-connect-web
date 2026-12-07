@@ -48,6 +48,13 @@
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button { font: inherit; font-size: 13px; font-weight: 500; height: 34px; padding: 0 12px; border: 1px solid #cfd6de; background: #fff; border-radius: 17px; cursor: pointer; color: var(--ink); }
   .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg + .seg { margin-top: 6px; }
+  .seg button b { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: #eef1f4; color: var(--ink); font-size: 12px; font-weight: 700; line-height: 18px; }
+  .seg button.on b { background: rgba(255,255,255,.2); color: #fff; }
+  .seg button b.zero { opacity: .45; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--c); }
+  .dot.base { --c: var(--base); } .dot.ext { --c: var(--ext); } .dot.later { --c: var(--later); } .dot.extra { --c: var(--extra); }
+  .dot.live { --c: var(--live); } .dot.test { --c: #e0b000; } .dot.meta { --c: var(--meta); } .dot.had { --c: var(--had); } .dot.no { --c: var(--no); }
   .shown { color: var(--muted); font-size: 13px; margin: 6px 0 8px; }
   table { width: 100%; border-collapse: separate; border-spacing: 0; }
   th { text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--line); background: #fafbfc; }
@@ -144,10 +151,11 @@
   <p class="lead">Search or filter the list. The SOW column shows the SOW item each feature delivers and whether it was in the locked scope, a later request, or extra work.</p>
   <div class="filters">
     <input id="q" type="search" placeholder="Search, e.g. ticks, audit log, Instagram, CRM" aria-label="Search features">
-    <select id="st" aria-label="In Connect"><option value="">Connect: any status</option><option value="L">Live</option><option value="T">Built · final testing</option><option value="M">After Meta approval</option></select>
-    <select id="lv" aria-label="In Laravel app"><option value="">Laravel: any</option><option value="1">Laravel had it</option><option value="0">Not in Laravel</option></select>
+    <select id="st" aria-label="In Connect"><option value="">Connect: any status (378)</option><option value="L">Live (346)</option><option value="T">Built · final testing (6)</option><option value="M">After Meta approval (26)</option></select>
+    <select id="lv" aria-label="In Laravel app"><option value="">Laravel: any (378)</option><option value="1">Laravel had it (118)</option><option value="0">Not in Laravel (260)</option></select>
   </div>
-  <div class="seg" id="sc"><button class="on" data-v="">All scope</button><button data-v="A">In scope · original SOW</button><button data-v="B">In scope · extended</button><button data-v="C">Advance · later request</button><button data-v="X">Extra · complementary</button></div>
+  <div class="seg" id="sc"><button class="on" data-v="">All scope <b>378</b></button><button data-v="A"><i class="dot base"></i>In scope · original SOW <b>90</b></button><button data-v="B"><i class="dot ext"></i>In scope · extended <b>93</b></button><button data-v="C"><i class="dot later"></i>Advance · later request <b>44</b></button><button data-v="X"><i class="dot extra"></i>Extra · complementary <b>151</b></button></div>
+  <div class="seg" id="ss"><button class="on" data-v="">All statuses <b>378</b></button><button data-v="L"><i class="dot live"></i>Live <b>346</b></button><button data-v="T"><i class="dot test"></i>Built · final testing <b>6</b></button><button data-v="M"><i class="dot meta"></i>After Meta approval <b>26</b></button><button data-v="lar1"><i class="dot had"></i>Laravel had it <b>118</b></button><button data-v="lar0"><i class="dot no"></i>Not in Laravel <b>260</b></button></div>
   <p class="shown" id="shown"></p>
   <table class="stack">
     <thead><tr><th>#</th><th>Feature</th><th>SOW feature (locked scope)</th><th>Description</th><th>In Connect</th><th>In Laravel app</th></tr></thead>
@@ -197,22 +205,33 @@
 {
   const rows = [...document.querySelectorAll('tr.row')], areas = [...document.querySelectorAll('tr.area')];
   const q = document.getElementById('q'), st = document.getElementById('st'), lv = document.getElementById('lv'), shown = document.getElementById('shown');
-  let scope = '';
+  let scope = '', quick = '';
+  const quickOk = (r, v) => !v || (v.startsWith('lar') ? r.dataset.lar === v.slice(3) : r.dataset.status === v);
+  const match = (r, words, sc, qk) => (!sc || r.dataset.scope === sc) && quickOk(r, qk) && (!st.value || r.dataset.status === st.value) && (!lv.value || r.dataset.lar === lv.value) && words.every(w => r.textContent.toLowerCase().includes(w));
+  const recount = words => {
+    for (const b of document.querySelectorAll('#sc button')) { const n = rows.filter(r => match(r, words, b.dataset.v, quick)).length, el = b.querySelector('b'); el.textContent = n; el.classList.toggle('zero', !n); }
+    for (const b of document.querySelectorAll('#ss button')) { const n = rows.filter(r => match(r, words, scope, b.dataset.v)).length, el = b.querySelector('b'); el.textContent = n; el.classList.toggle('zero', !n); }
+  };
   const apply = () => {
     const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let n = 0;
     for (const r of rows) {
-      const text = r.textContent.toLowerCase();
-      const ok = (!scope || r.dataset.scope === scope) && (!st.value || r.dataset.status === st.value) && (!lv.value || r.dataset.lar === lv.value) && words.every(w => text.includes(w));
+            const ok = match(r, words, scope, quick);
       r.style.display = ok ? '' : 'none';
       if (ok) n++;
     }
     for (const a of areas) a.style.display = rows.some(r => r.dataset.area === a.dataset.area && r.style.display !== 'none') ? '' : 'none';
+    recount(words);
     shown.textContent = n === rows.length ? `Showing all ${n} features` : `Showing ${n} of ${rows.length} features`;
   };
   for (const b of document.querySelectorAll('#sc button')) b.addEventListener('click', () => {
     scope = b.dataset.v;
     for (const o of document.querySelectorAll('#sc button')) o.classList.toggle('on', o === b);
+    apply();
+  });
+  for (const b of document.querySelectorAll('#ss button')) b.addEventListener('click', () => {
+    quick = b.dataset.v;
+    for (const o of document.querySelectorAll('#ss button')) o.classList.toggle('on', o === b);
     apply();
   });
   q.addEventListener('input', apply); st.addEventListener('change', apply); lv.addEventListener('change', apply);
