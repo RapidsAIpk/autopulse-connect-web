@@ -25,9 +25,106 @@ function makeTable(kind) {
 }
 const tables = { leads: makeTable("leads"), appts: makeTable("appts"), convs: makeTable("convs"), veh: { ...makeTable("veh"), perPage: 25 } };
 
+// ---------- AutoPulse CRM / Connect / Both tabs (Leads and Appointments of a CRM dealer) ----------
+
+const ORIGINS = [["crm", "AutoPulse CRM"], ["connect", "Connect"], ["both", "Both"]];
+const originKey = (t) => `autopulse.${t.kind}Tab`;
+for (const t of [tables.leads, tables.appts]) {
+  let saved = "";
+  try { saved = localStorage.getItem(originKey(t)) || ""; } catch {}
+  t.origin = ORIGINS.some(([k]) => k === saved) ? saved : "connect";
+}
+const onTab = (t) => (t.origin && t.origin !== "connect" ? t.origin : "");
+const FROM_LABEL = { connect: "Connect", crm: "AutoPulse CRM", both: "Connect + CRM" };
+const fromPill = (origin) => ui.h("span", { class: `src-pill ${origin === "connect" ? "connect" : origin === "both" ? "both" : "crm"}`, text: FROM_LABEL[origin] || "Connect" });
+
+/** The tabs above the list (only for a CRM dealer with that part connected), with counts. */
+function paintOriginTabs(t, data, boxId) {
+  const { h, $ } = ui;
+  const box = $(boxId);
+  if (!box) return;
+  if (data && !data.tabs) { box.hidden = true; t.origin = "connect"; connectOnlyFilters(t); return; }
+  const counts = data?.originCounts || t.counts || {};
+  t.counts = counts;
+  box.replaceChildren(...ORIGINS.map(([key, label]) => {
+    const n = typeof counts[key] === "number" ? ` (${counts[key].toLocaleString()})` : "";
+    const btn = h("div", { class: `stock-tab${t.origin === key ? " active" : ""}`, role: "tab", tabindex: "0", "aria-selected": String(t.origin === key) }, h("strong", { text: `${label}${n}` }));
+    const choose = () => {
+      if (t.origin === key) return;
+      t.origin = key;
+      t.page = 1;
+      t.sort = "date";
+      t.dir = "desc";
+      try { localStorage.setItem(originKey(t), key); } catch {}
+      paintOriginTabs(t, null, boxId);
+      reload(t);
+    };
+    btn.addEventListener("click", choose);
+    btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+    return btn;
+  }));
+  box.hidden = false;
+  connectOnlyFilters(t);
+}
+
+/** By customer / By car, Not opened / Car no longer listed and the channel filter are Connect's: hidden on the other tabs. */
+function connectOnlyFilters(t) {
+  const { $ } = ui;
+  const other = Boolean(onTab(t));
+  const form = $(t.kind === "leads" ? "leads-filters" : "appts-filters");
+  for (const name of ["status", "source"]) {
+    const el = form?.querySelector(`[name=${name}]`);
+    if (el) { el.hidden = other; if (other) { el.value = ""; delete t.filters[name]; } }
+  }
+  if (t.kind === "leads") {
+    const seg = document.querySelector("#view-leads .records-top .seg");
+    if (seg) seg.hidden = other;
+    if (other && t.mode === "cars") t.mode = "people";
+  } else {
+    const tracking = $("appts-tracking-csv");
+    if (tracking) tracking.hidden = other;
+    const note = $("appts-stats-note");
+    if (note) note.hidden = !other;
+  }
+}
+
+/** The CRM can't be reached: say so in the table (the Connect tab still works). */
+function crmDown(t, error) {
+  const { $ } = ui;
+  if (error?.status !== 424) return false;
+  const body = $(t.kind === "leads" ? "leads-body" : "appts-body");
+  body.replaceChildren(emptyRow(10, error.message || "AutoPulse CRM can't be reached right now. Try again in a minute."));
+  $(t.kind === "leads" ? "leads-count" : "appts-count").textContent = "";
+  $(t.kind === "leads" ? "leads-pager" : "appts-pager").replaceChildren();
+  return true;
+}
+
+/** A lead / appointment from AutoPulse CRM: view only. */
+async function viewCrmRecord(kind, id) {
+  const fail = recordLoading(kind === "leads" ? "Lead details" : "Booking details");
+  try {
+    const r = await ui.api(`/api/${kind}/crm/${encodeURIComponent(id)}?${query(kind === "leads" ? tables.leads : tables.appts, { page: "", perPage: "", sort: "", dir: "" })}`);
+    const x = r.lead || r.appointment;
+    showRecord(kind === "leads" ? "Lead details" : "Booking details", [
+      recordHead({ name: x.name, kind: kind === "leads" ? "Lead" : "Appointment", sub: ["AutoPulse CRM", dateTime(x.createdAt)].filter(Boolean).join(" · "), chips: [x.status ? [x.status, ""] : null] }),
+      ui.h("p", { class: "hint", text: "From AutoPulse CRM: view only. Edit it in the CRM." }),
+      quickActions({ phone: x.phone, email: x.email }),
+      recordSection("Customer", [["Name", x.name], ["E-mail", x.email, { type: "email" }], ["Phone", x.phone, { type: "tel" }]]),
+      kind === "leads"
+        ? recordSection("Lead", [["VIN", x.vin, { type: "mono" }], ["Car", x.car], ["Source", x.source], ["Lead type", x.leadType], ["Status", x.status],
+          ["Appointment", [x.bookingDate, time12(x.bookingTime)].filter(Boolean).join(" ")], ["Created", dateTime(x.createdAt)]])
+        : recordSection("Appointment", [["Date", x.bookingDate], ["Time", time12(x.bookingTime)], ["Type", x.type], ["Salesperson", x.salesperson],
+          ["BDC agent", x.bdcAgent], ["Status", x.status], ["Car", x.car], ["Created", dateTime(x.createdAt)]]),
+    ]);
+  } catch (error) {
+    fail();
+    ui.toast(error.message, "error");
+  }
+}
+
 function query(t, extra = {}) {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...t.filters, vin: t.vin, page: t.page, perPage: t.perPage, sort: t.sort, dir: t.dir, ...extra })) {
+  for (const [k, v] of Object.entries({ ...t.filters, vin: t.vin, origin: onTab(t), page: t.page, perPage: t.perPage, sort: t.sort, dir: t.dir, ...extra })) {
     if (v !== "" && v !== undefined && v !== null) params.set(k, v);
   }
   return params.toString();
@@ -35,7 +132,7 @@ function query(t, extra = {}) {
 
 function exportQuery(t) {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...t.filters, vin: t.vin })) if (v) params.set(k, v);
+  for (const [k, v] of Object.entries({ ...t.filters, vin: t.vin, origin: onTab(t) })) if (v) params.set(k, v);
   return params.toString();
 }
 
@@ -305,9 +402,12 @@ async function loadLeads() {
     t.admin = Boolean(data.admin);
     fillStorePick(data.stores);
     syncVinChip(t);
+    if (t.mode !== "cars") paintOriginTabs(t, data, "leads-tabs");
     if (t.mode === "cars") paintCars(t, data);
+    else if (onTab(t)) paintOtherLeads(t, data);
     else paintLeads(t, data);
   } catch (error) {
+    if (seq === t.loading && crmDown(t, error)) return;
     ui.toast(error.message, "error");
   }
 }
@@ -496,6 +596,33 @@ function paintLeads(t, data) {
   $("leads-csv").href = `/api/leads/export?${exportQuery(t)}`;
 }
 
+/** The AutoPulse CRM and Both tabs of Leads. */
+function paintOtherLeads(t, data) {
+  const { h, $ } = ui;
+  const both = t.origin === "both";
+  const columns = both
+    ? [[null, "From"], [null, "Name"], [null, "Email"], [null, "Phone"], [null, "Car"], [null, "VIN"], [null, "Status"], [null, "Date"], [null, "Action"]]
+    : [[null, "Name"], [null, "Email"], [null, "Phone"], [null, "VIN"], [null, "Source"], [null, "Lead type"], [null, "Status"], [null, "Appointment"], [null, "Created"], [null, "Action"]];
+  $("leads-head").replaceChildren(...header(t, columns));
+  const view = (r) => (r.origin === "crm" ? iconButton("View lead", EYE, () => viewCrmRecord("leads", r.id)) : iconButton("View lead", EYE, () => viewLead(r.id)));
+  $("leads-body").replaceChildren(...(data.items.length ? data.items.map((r) => (both
+    ? h("tr", {},
+      h("td", {}, fromPill(r.origin)),
+      h("td", { text: r.name }), h("td", { text: r.email }), h("td", { text: r.phone }),
+      h("td", { text: r.car || "" }), h("td", { class: "mono", text: r.vin || r.vehicle?.vin || "" }),
+      h("td", { text: r.status || r.crmStatus || "" }), h("td", { text: day(r.createdAt) }),
+      actionButtons(view(r), r.origin === "crm" ? null : chatButton(r.chatKey, "lead")))
+    : h("tr", {},
+      h("td", { text: r.name }), h("td", { text: r.email }), h("td", { text: r.phone }),
+      h("td", { class: "mono", text: r.vin }), h("td", { text: r.source }), h("td", { text: r.leadType }),
+      h("td", { text: r.status }), h("td", { text: [r.bookingDate, time12(r.bookingTime)].filter(Boolean).join(" ") }),
+      h("td", { text: day(r.createdAt) }), actionButtons(view(r)))))
+    : [emptyRow(columns.length, both ? "No leads in Connect or AutoPulse CRM." : "No leads in AutoPulse CRM for this dealer.")]));
+  $("leads-count").textContent = countText(t, data.total, data.items.length) + (data.capped ? " (narrow the dates to see older ones)" : "");
+  pager(t, data.total, $("leads-pager"));
+  $("leads-csv").href = `/api/leads/export?${exportQuery(t)}`;
+}
+
 async function viewLead(id) {
   const { h } = ui;
   const fail = recordLoading("Lead details");
@@ -553,8 +680,11 @@ async function loadAppointments() {
     if (seq !== t.loading) return;
     t.admin = Boolean(data.admin);
     fillStorePick(data.stores);
-    paintAppointments(t, data);
+    paintOriginTabs(t, data, "appts-tabs");
+    if (onTab(t)) paintOtherAppointments(t, data);
+    else paintAppointments(t, data);
   } catch (error) {
+    if (seq === t.loading && crmDown(t, error)) return;
     ui.toast(error.message, "error");
   }
 }
@@ -590,6 +720,35 @@ function paintAppointments(t, data) {
   pager(t, data.total, $("appts-pager"));
   $("appts-csv").href = `/api/appointments/export?${exportQuery(t)}`;
   $("appts-tracking-csv").href = `/api/appointments/export-tracking?${exportQuery(t)}`;
+}
+
+/** The AutoPulse CRM and Both tabs of Appointments (the totals above stay Connect's). */
+function paintOtherAppointments(t, data) {
+  const { h, $ } = ui;
+  const a = data.analytics || {};
+  $("a-total").textContent = a.totalBookings ?? 0;
+  $("a-month").textContent = a.thisMonthBookings ?? 0;
+  $("a-fb").textContent = a.facebookVisits ?? 0;
+  $("a-rate").textContent = `${Number(a.conversionRate || 0).toFixed(1)}%`;
+  const both = t.origin === "both";
+  const columns = [...(both ? [[null, "From"]] : []), [null, "Name"], [null, "Email"], [null, "Phone"], [null, "Appt. date"], [null, "Appt. time"],
+    [null, "Type"], [null, "Salesperson"], [null, "BDC agent"], [null, "Status"], [null, "Actions"]];
+  $("appts-head").replaceChildren(...header(t, columns));
+  $("appts-body").replaceChildren(...(data.items.length ? data.items.map((r) => h("tr", {},
+    both ? h("td", {}, fromPill(r.origin)) : null,
+    h("td", { text: r.name }), h("td", { text: r.email }), h("td", { text: r.phone }),
+    h("td", { text: r.bookingDate }), h("td", { text: time12(r.bookingTime) }),
+    h("td", { text: r.type || (r.origin === "crm" ? "" : sourceLabel(r.source)) }),
+    h("td", { text: r.salesperson || "" }), h("td", { text: r.bdcAgent || "" }),
+    h("td", { text: r.status || r.crmStatus || "" }),
+    actionButtons(
+      r.origin === "crm" ? iconButton("View appointment", EYE, () => viewCrmRecord("appointments", r.id)) : iconButton("View appointment", EYE, () => viewAppointment(r)),
+      r.origin === "crm" ? null : chatButton(r.chatKey, "booking"),
+    ),
+  )) : [emptyRow(columns.length, both ? "No appointments in Connect or AutoPulse CRM." : "No appointments in AutoPulse CRM for this dealer.")]));
+  $("appts-count").textContent = countText(t, data.total, data.items.length) + (data.capped ? " (narrow the dates to see older ones)" : "");
+  pager(t, data.total, $("appts-pager"));
+  $("appts-csv").href = `/api/appointments/export?${exportQuery(t)}`;
 }
 
 async function viewAppointment(row) {
