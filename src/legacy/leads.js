@@ -1193,18 +1193,25 @@ export function syncChatActions(contact) {
 
 // ---------- ADF setting ----------
 
+function paintAdfMode(mode) {
+  const note = ui.$("adf-mode");
+  note.hidden = false;
+  note.classList.toggle("warn", mode !== "live");
+  note.textContent = mode === "live"
+    ? "On: new leads and appointments are e-mailed to the address below."
+    : "Off: leads and appointments are not sent to the CRM (they stay in Connect). Turn on \"Send leads to the CRM\" to send them.";
+}
+
 async function loadAdf() {
   const { $ } = ui;
   if ($("adf-panel").hidden) return;
   try {
-    const { emails, alertEmails, mode } = await ui.api("/api/dealership/adf");
-    // Test mode until AutoPulse switches this dealer live (Stores → Store controls → ADF leads live).
-    const note = $("adf-mode");
-    note.hidden = false;
-    note.classList.toggle("warn", mode !== "live");
-    note.textContent = mode === "live"
-      ? "Live: new leads and appointments are e-mailed to the address below."
-      : "Test mode: leads are e-mailed to AutoPulse's test inbox, not to this address yet. AutoPulse switches them live when your CRM is ready.";
+    const { emails, alertEmails, mode, live, canChange } = await ui.api("/api/dealership/adf");
+    // On / off: the store's "ADF leads live" switch (owner, managers and AutoPulse may change it).
+    paintAdfMode(mode);
+    const sw = $("adf-live");
+    sw.checked = live === true;
+    sw.disabled = canChange === false;
     $("adf-form").elements.emails.value = (emails || []).join(", ");
     $("adf-form").elements.alertEmails.value = (alertEmails || []).join(", ");
   } catch {
@@ -1304,12 +1311,14 @@ export function initLeads(helpers) {
     const err = $("adf-error");
     err.hidden = true;
     try {
+      const sw = e.target.elements.live;
       const { emails, alertEmails } = await ui.api("/api/dealership/adf", {
         method: "POST",
-        body: { emails: e.target.elements.emails.value, alertEmails: e.target.elements.alertEmails.value },
+        body: { emails: e.target.elements.emails.value, alertEmails: e.target.elements.alertEmails.value, ...(sw && !sw.disabled ? { live: sw.checked } : {}) },
       });
       e.target.elements.emails.value = emails.join(", ");
       e.target.elements.alertEmails.value = alertEmails.join(", ");
+      await loadAdf();
       ui.toast("E-mail settings saved", "success");
     } catch (error) {
       err.textContent = error.message;
