@@ -3892,7 +3892,13 @@ async function init() {
       location.replace("/admin");
       return;
     } catch (error) {
-      toast(error.message, "error");
+      // Never carry on in this tab as the admin: it was opened to be the dealer. Say why and stop here.
+      document.body.replaceChildren(h("main", { class: "login-as-failed", style: "max-width:520px;margin:12vh auto;padding:24px;font:15px/1.5 system-ui,sans-serif" },
+        h("h2", { text: "Couldn't open this store as the dealer", style: "margin:0 0 8px" }),
+        h("p", { text: error.message || "Something went wrong." }),
+        h("p", { class: "muted", text: "Nothing was changed. Close this tab and go back to Stores." }),
+        h("button", { type: "button", class: "btn", text: "Close this tab", onclick: () => { window.close(); location.replace("/admin"); } })));
+      return;
     }
   }
   state.aiPhotoUrl = me.aiPhotoUrl || "";
