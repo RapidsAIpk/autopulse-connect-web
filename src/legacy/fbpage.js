@@ -54,7 +54,7 @@ export async function loadFacebookPage() {
   showError(returnError);
   returnError = "";
   note(data.messengerOn ? "" : "Messenger is switched off for this store by AutoPulse. The Page can be connected, but no replies go out until it is switched on.");
-  if (pick && data.canEdit && !data.page) return renderPicker(data);
+  if (pick && data.canEdit) return renderPicker(data);
   pick = "";
   renderStatus(data);
 }
@@ -84,12 +84,13 @@ function renderStatus(data) {
           h("span", { class: "muted", text: `Page ID ${data.page.id}${data.page.business ? ` · ${data.page.business}` : ""}${data.page.connectedAt ? ` · connected ${dateOf(data.page.connectedAt)}` : ""}` })),
         h("span", { class: data.page.working ? "vis-tag ok" : "vis-tag warn", text: data.page.working ? "Connected" : "Needs reconnecting" })),
     );
-    body.append(h("div", { class: "fbpage-utility", id: "fbpage-utility" }, h("p", { class: "muted", text: "Loading appointment messages…" })));
+    if (data.page.working) body.append(h("div", { class: "fbpage-utility", id: "fbpage-utility" }, h("p", { class: "muted", text: "Loading appointment messages…" })));
     if (data.canEdit) {
       body.append(h("div", { class: "row" },
+        !data.page.working && data.ready ? h("button", { class: "btn btn-primary", type: "button", id: "fbpage-connect", onclick: connect }, "Reconnect Page") : null,
         h("button", { class: "btn btn-danger", type: "button", onclick: () => disconnect(data.page) }, "Disconnect Page")));
     }
-    loadAppointmentMessages();
+    if (data.page.working) loadAppointmentMessages();
     return;
   }
   body.append(
@@ -189,7 +190,7 @@ async function renderPicker(data) {
         h("strong", { text: p.name || `Page ${p.id}` }),
         h("span", { class: "muted", text: [p.category, p.business ? `Business: ${p.business}` : "", p.note].filter(Boolean).join(" · ") || `Page ID ${p.id}` })),
       p.available
-        ? h("button", { class: "btn btn-primary", type: "button", onclick: (ev) => choose(p, ev.currentTarget) }, "Connect this Page")
+        ? h("button", { class: "btn btn-primary", type: "button", onclick: (ev) => choose(p, ev.currentTarget) }, p.reconnect ? "Reconnect this Page" : "Connect this Page")
         : h("span", { class: "vis-tag", text: "Not available" })))),
     h("div", { class: "row" },
       h("button", { class: "btn", type: "button", onclick: () => { pick = ""; renderStatus(data); } }, "Cancel")),
@@ -248,7 +249,9 @@ function renderInstagram(data) {
         h("span", { class: "muted", text: `${via}${ig.connectedAt ? ` · connected ${dateOf(ig.connectedAt)}` : ""}` })),
       h("span", { class: ig.working ? "vis-tag ok" : "vis-tag warn", text: ig.working ? "Connected" : "Needs reconnecting" })));
     if (data.canEdit && ig.via !== "page") {
-      body.append(h("div", { class: "row" }, h("button", { class: "btn btn-danger", type: "button", onclick: () => disconnectInstagram(ig) }, "Disconnect Instagram")));
+      body.append(h("div", { class: "row" },
+        !ig.working && data.instagramLogin ? h("button", { class: "btn btn-primary", type: "button", id: "instagram-connect", onclick: connectInstagram }, "Reconnect Instagram") : null,
+        h("button", { class: "btn btn-danger", type: "button", onclick: () => disconnectInstagram(ig) }, "Disconnect Instagram")));
     }
     return;
   }
