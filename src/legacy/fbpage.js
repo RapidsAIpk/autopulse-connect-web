@@ -44,6 +44,8 @@ export async function loadFacebookPage() {
     panel.hidden = true;
     return;
   }
+  // Messenger and Instagram are part of Connect: a store that isn't subscribed can't connect them or reply there.
+  if (data.subscribed === false) return renderNotSubscribed();
   // Shown to people who can connect, and to everyone once a Page is connected (so they know where chats come from).
   renderInstagram(data);
   panel.hidden = !(data.canEdit && data.ready) && !data.page;
@@ -225,6 +227,18 @@ async function disconnect(page) {
   } catch (error) {
     showError(error.message);
   }
+}
+
+function renderNotSubscribed() {
+  const { h, $ } = ctx;
+  const ig = $("instagram-panel");
+  if (ig) ig.hidden = true;
+  note("");
+  showError("");
+  $("fbpage-body").replaceChildren(h("p", { class: "callout" },
+    h("b", { text: "Not subscribed. " }),
+    "This store isn't subscribed to AutoPulse Connect, so Facebook Messenger and Instagram can't be connected and no replies go out there. Please contact AutoPulse."));
+  $("fbpage-panel").hidden = false;
 }
 
 // ---------- Instagram ----------
