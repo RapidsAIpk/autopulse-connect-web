@@ -16,7 +16,7 @@ const BACKEND_PATHS = [
   "/guide/:path*",
   "/sheet/:path*",
   "/webhook",
-  "/webhook/meta/:path*", // Rapids AI Meta app: Messenger + Instagram webhooks (/webhook/meta/rapids, /webhook/meta/rapids-test)
+  "/webhook/meta/:path*", // Rapids AI Meta app: Messenger + Instagram webhooks (/webhook/meta/rapids)
   "/meta/connect/callback", // Connect Facebook Page: Facebook sends the dealer back here
   "/meta/instagram/callback", // Connect Instagram: Instagram (or Facebook Login for Business) sends the dealer back here
   "/twilio/:path*",
@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: NOT_BACKEND, headers: SECURITY_HEADERS }];
   },
-  // Self-contained server (.next/standalone) so the Contabo box only needs Node 22, no node_modules install.
+  // Self-contained server (.next/standalone) so the server only needs Node 22, no node_modules install.
   output: "standalone",
   async rewrites() {
     return [
