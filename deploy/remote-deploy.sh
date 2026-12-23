@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON the server (called by GitHub Actions). Unpacks the standalone build, switches `current`, reloads pm2,
+# Runs ON the server as ubuntu (started through AWS SSM by deploy/ssm-ship.sh). Unpacks the standalone build, switches `current`, reloads pm2,
 # and rolls back automatically if the page does not answer.
 #   usage: remote-deploy.sh <release-tarball> <release-id>
 set -euo pipefail

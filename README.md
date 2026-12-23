@@ -35,4 +35,4 @@ API_ORIGIN=http://localhost:4009 yarn dev            # needs the API running
 yarn tsc --noEmit -p . && yarn lint && yarn build    # same as CI
 ```
 
-Merging to `main` builds and deploys to AWS (GitHub Actions). See `AGENTS.md` for the Next.js version notes.
+Merging to `main` builds and deploys to AWS (GitHub Actions → AWS Systems Manager, no SSH; see the API repo's `docs/DEPLOY-CI-CD.md`). See `AGENTS.md` for the Next.js version notes.
