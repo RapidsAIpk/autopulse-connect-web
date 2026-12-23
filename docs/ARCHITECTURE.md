@@ -119,13 +119,20 @@ yarn tsc --noEmit -p . && yarn lint && yarn build   # the same checks CI runs
 - **Next.js 16 has breaking changes.** Read `AGENTS.md` and the guides in `node_modules/next/dist/docs/` before using
   framework APIs.
 - **CI** (`.github/workflows/deploy.yml`): type check, lint and build on PRs into `main`. On `main` it also packages
-  the standalone release and ships it.
+  the standalone release and ships it **through AWS Systems Manager, with no SSH and no stored keys** (since
+  23 Dec 2026): GitHub's OIDC token → IAM role `connect-deploy` → release to the private S3 bucket →
+  `deploy/ssm-ship.sh` runs `deploy/remote-deploy.sh` on the server as `ubuntu`. Full guide: API repo
+  `docs/DEPLOY-CI-CD.md`.
 - **Deploy** (`deploy/remote-deploy.sh`):
   - the release goes into `/opt/autopulse-connect-web/releases/<id>`, with `current` pointing at it;
   - the last 5 releases are kept;
-  - pm2 app `autopulse-connect-web` runs on port 3020.
+  - pm2 app `autopulse-connect-web` runs on port 3020;
+  - health check `GET /login` (200 or 307), automatic rollback to the previous release if it fails.
+- **Security headers:** `next.config.ts` adds HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy and
+  COOP to the pages Next serves, and hides `x-powered-by`. Paths forwarded to the API keep the API's own headers.
 - **Server files:**
   - nginx config: `deploy/nginx/`;
-  - first-time server setup: `deploy/server-setup.sh`;
+  - first-time server setup: `deploy/server-setup.sh` (the server also needs an instance role with
+    `AmazonSSMManagedInstanceCore`);
   - TLS / domain: `deploy/ensure-domain.sh`.
 - Merging to `main` deploys to https://connect.autopulse.ai. Never merge while checks are failing.
