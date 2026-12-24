@@ -91,6 +91,8 @@
     const vin = card.dataset.vin;
     if (!vin) return;
     if (window.AutoPulseChat?.ask) window.AutoPulseChat.ask([vin]);
+    // The cars page inside the website chat (?embed=1): the chat widget is the window around this frame.
+    else if (document.body.classList.contains("embed") && window.parent !== window) window.parent.postMessage({ type: "autopulse:ask", vins: [vin] }, "*");
     else (window.__autopulseQueue = window.__autopulseQueue || []).push({ ask: [vin] });
   }
 

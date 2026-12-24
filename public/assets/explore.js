@@ -15,7 +15,10 @@
     }
   }
   const drawer = document.getElementById("drawer");
-  if (drawer && window.matchMedia("(max-width: 860px)").matches) drawer.open = false;
+  const narrow = window.matchMedia("(max-width: 860px)");
+  if (drawer && narrow.matches) drawer.open = false;
+  // Wide again (a window made bigger, or the chat window maximized): the filter panel has no toggle there, so open it.
+  narrow.addEventListener?.("change", (e) => { if (drawer && !e.matches) drawer.open = true; });
   // Empty fields are left out of the address, so links stay short and clean.
   for (const form of document.querySelectorAll("form[method=get]")) {
     form.addEventListener("submit", () => {
